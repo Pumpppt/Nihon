@@ -1,3 +1,46 @@
+# Nihon
+
+Unified private server stack for **Fortnite** and **Rocket League**.
+
+---
+
+## Backend
+
+Located in [`Windows/NihonBackend`](Windows/NihonBackend).
+
+Single Go binary serving both **Fortnite** and **Rocket League** simultaneously on port `5595`, with a built-in web dashboard at `http://127.0.0.1:5595`.
+
+| Module | Path | Description |
+| :--- | :--- | :--- |
+| **Core Server & Dashboard** | `Windows/NihonBackend/main.go` | Unified HTTP/WebSocket runtime, embedded dashboard UI, live request logging |
+| **Fortnite Backend** | `Windows/NihonBackend/Fortnite/` | Fortnite MCP / account / storefront / matchmaking routes & responses |
+| **Rocket League Backend** | `Windows/NihonBackend/RocketLeague/` | PsyNet RPC, EOS OAuth/Friends/Presence/STOMP, Parties, Chat, Club, Inventory, Randomized Item Shop & Rocket Pass |
+
+---
+
+## Gameserver
+
+Located in [`Windows/NihonGameserver`](Windows/NihonGameserver).
+
+| Component | Target | Path | Description |
+| :--- | :--- | :--- | :--- |
+| **Nihon (RL Gameserver)** | `Nihon.dll` | `Windows/NihonGameserver/RocketLeague/Nihon/` | Dedicated-style UE3 Rocket League gameserver DLL with Dear ImGui panel, dynamic Arena/Playlist/Mutator discovery from SDK & cooked maps, `MatchType_Public_TA` / `MatchType_PublicRanked_TA` support, `ProcessInternal` anti-forfeit hook, and built-in UE3 `CppSDK` Dumper |
+| **NihonClient (RL Client)** | `NihonClient.dll` | `Windows/NihonGameserver/RocketLeague/NihonClient/` | UE3 Console Unlocker (`F8`) with Dear ImGui DX11 overlay, game-sourced autocomplete, and network encryption bypass for direct `open 127.0.0.1` connects |
+| **Fortnite Gameserver** | `NihonGameserver` | `Windows/NihonGameserver/Fortnite/` | UE4/UE5 Fortnite gameserver project & ImGui control panel |
+
+---
+
+## Redirect
+
+Located in [`Windows/NihonRedirect`](Windows/NihonRedirect) and [`Android/NihonAndroid`](Android/NihonAndroid).
+
+| Platform | Path | Description |
+| :--- | :--- | :--- |
+| **Windows** | `Windows/NihonRedirect/` | Hooks `UHttpRequestCurl::ProcessRequest`, WebSockets (`FWebSocket::Connect` / `CreateWebSocket`), and curl fallback to redirect Fortnite & Rocket League traffic to the local Nihon backend |
+| **Android** | `Android/NihonAndroid/` | Android NDK / Dobby redirection library for mobile builds |
+
+---
+
 # Unreal Engine Versions by Chapter & Season
 
 ## Chapter 1 (Unreal Engine 4)
