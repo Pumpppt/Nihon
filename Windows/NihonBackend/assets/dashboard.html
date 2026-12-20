@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nihon Dashboard</title>
+<link rel="icon" type="image/png" href="/__nihon/nihon.png">
+<style>
+  :root {
+    --bg-main: #f3f4f6;
+    --bg-sidebar: #ebedf0;
+    --bg-center: #f3f4f6;
+    --bg-surface: #f8f9fa;
+    --border-color: #dcdfe4;
+    --accent: #EC447C;
+    --accent-hover: #d6366c;
+    --accent-light: #f9e6ed;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #8b929e;
+    --method-get: #2563eb;
+    --method-get-bg: #e8f0fe;
+    --method-post: #EC447C;
+    --method-post-bg: #f9e6ed;
+    --method-put: #d97706;
+    --method-put-bg: #fef3d6;
+    --method-delete: #dc2626;
+    --method-delete-bg: #fde8e8;
+    --method-all: #7c3aed;
+    --method-all-bg: #efeafd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+  }
+
+  #sidebar {
+    width: 240px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    flex-shrink: 0;
+  }
+  .sidebar-header {
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .sidebar-header img {
+    height: 60px;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+  }
+  .nav-group {
+    padding: 12px 14px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nav-category {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    padding: 6px 10px 4px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .nav-item:hover {
+    background: #e3e6eb;
+    color: var(--text-primary);
+  }
+  .nav-item.active {
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .nav-icon-img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .nav-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    padding: 2px 7px;
+    border-radius: 9999px;
+  }
+
+  #main-content {
+    flex: 1;
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #viewHome {
+    flex: 1;
+    padding: 40px 48px;
+    overflow-y: auto;
+    display: block;
+    max-width: 1000px;
+  }
+  .home-hero {
+    margin-bottom: 32px;
+  }
+  .home-hero h2 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .status-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .status-card-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+  .status-card-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .info-box {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    line-height: 1.6;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  #viewGame {
+    display: none;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #center-bar {
+    width: 420px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    flex-shrink: 0;
+  }
+  .center-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--bg-surface);
+  }
+  .center-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .center-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    background: var(--bg-main);
+    color: var(--text-primary);
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-light);
+  }
+  .service-filter {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0;
+    scrollbar-width: none;
+  }
+  .service-filter::-webkit-scrollbar { display: none; }
+  .service-chip {
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .service-chip:hover { border-color: var(--text-muted); }
+  .service-chip.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  .endpoint-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .endpoint-card {
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: all 0.15s;
+    background: var(--bg-surface);
+  }
+  .endpoint-card:hover {
+    border-color: var(--border-color);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  }
+  .endpoint-card.selected {
+    border-color: var(--accent);
+    background: var(--bg-surface);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .endpoint-card-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .endpoint-path {
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .endpoint-service-tag {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+  .badge-get { background: var(--method-get-bg); color: var(--method-get); }
+  .badge-post { background: var(--method-post-bg); color: var(--method-post); }
+  .badge-put { background: var(--method-put-bg); color: var(--method-put); }
+  .badge-delete { background: var(--method-delete-bg); color: var(--method-delete); }
+  .badge-all, .badge-patch, .badge-ws { background: var(--method-all-bg); color: var(--method-all); }
+
+  #tester-pane {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    padding: 32px 40px;
+    background: var(--bg-main);
+  }
+  .empty-tester-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 70%;
+    color: var(--text-muted);
+    text-align: center;
+    gap: 12px;
+  }
+  .empty-tester-state svg { stroke: var(--text-muted); opacity: 0.5; }
+  .tester-header {
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+  }
+  .tester-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .tester-path {
+    font-size: 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-all;
+  }
+  .tester-desc { font-size: 13px; color: var(--text-secondary); }
+  .form-section { margin-bottom: 22px; }
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .param-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-label {
+    font-size: 11px;
+    font-family: monospace;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .field-input {
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: monospace;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    outline: none;
+    transition: all 0.15s;
+  }
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-light);
+  }
+  .headers-list, .query-list { display: flex; flex-direction: column; gap: 8px; }
+  .kv-row { display: flex; gap: 8px; }
+  .kv-row .field-input { flex: 1; }
+  .btn-remove {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    border-radius: 6px;
+    width: 34px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .btn-remove:hover { color: var(--method-delete); border-color: var(--method-delete); }
+  .btn-secondary {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: var(--bg-sidebar); }
+  textarea.field-input { width: 100%; min-height: 110px; resize: vertical; line-height: 1.4; }
+  .btn-send {
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    padding: 11px 26px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+  .btn-send:hover { background: var(--accent-hover); }
+  .btn-send:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .response-box {
+    margin-top: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-surface);
+  }
+  .response-header {
+    background: var(--bg-sidebar);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .response-status-group { display: flex; align-items: center; gap: 10px; }
+  .status-badge {
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: monospace;
+  }
+  .status-success { background: #dcfce7; color: #166534; }
+  .status-client-error { background: #fef9c3; color: #854d0e; }
+  .status-server-error { background: #fee2e2; color: #991b1b; }
+  .latency-pill {
+    font-size: 11px;
+    font-family: monospace;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+  }
+  .response-body-pre {
+    padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    background: var(--bg-main);
+    color: #1f2937;
+    overflow-x: auto;
+    max-height: 480px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .copy-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--text-secondary);
+  }
+  .copy-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="sidebar-header">
+    <img src="/__nihon/nihon.png" alt="Nihon">
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-category">Overview</div>
+    <div class="nav-item active" id="navHome" onclick="switchView('home')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+      Home
+    </div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-category">Games</div>
+    <div class="nav-item" id="navFortnite" onclick="switchView('fortnite')">
+      <img class="nav-icon-img" src="/__nihon/fortnite.png" alt="Fortnite">
+      Fortnite
+      <span class="nav-badge" id="sidebarFnCount">0</span>
+    </div>
+    <div class="nav-item" id="navRocketLeague" onclick="switchView('rocketleague')">
+      <img class="nav-icon-img" src="/__nihon/rocketleague.png" alt="Rocket League">
+      Rocket League
+      <span class="nav-badge" id="sidebarRlCount">0</span>
+    </div>
+  </div>
+</div>
+
+<div id="main-content">
+  <div id="viewHome">
+    <div class="home-hero">
+      <h2>Home</h2>
+    </div>
+
+    <div class="status-grid">
+      <div class="status-card">
+        <div class="status-card-label">Total Endpoints</div>
+        <div class="status-card-value" id="endpointsCountText">0</div>
+      </div>
+      <div class="status-card">
+        <div class="status-card-label">Active WebSockets</div>
+        <div class="status-card-value" id="activeSessionsText">0</div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <h3 style="font-size:14px;color:var(--text-primary);margin-bottom:6px;">Endpoint Management</h3>
+      <p>Select <strong>Fortnite</strong> or <strong>Rocket League</strong> in the sidebar to browse and test live endpoints (EOS Auth, PsyNet RPCs, Randomized Item Shop, Season 25 Rocket Pass, Clubs, Cloud Storage) directly against the running server.</p>
+    </div>
+  </div>
+
+  <div id="viewGame">
+    <div id="center-bar">
+      <div class="center-header">
+        <div class="center-title-row">
+          <span class="center-title" id="centerTitle">Endpoints</span>
+          <span id="filteredCountText" style="font-size:12px;color:var(--accent);font-weight:700;">0</span>
+        </div>
+        <input type="text" id="endpointSearch" class="search-input" placeholder="Search method or path (e.g. shops, rocketpass, clubs)..." oninput="filterEndpoints()">
+        <div class="service-filter" id="serviceFilter"></div>
+      </div>
+      <div class="endpoint-list" id="endpointList"></div>
+    </div>
+
+    <div id="tester-pane">
+      <div id="emptyTesterPrompt" class="empty-tester-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+        <p>Select an endpoint from the center bar to test it</p>
+      </div>
+
+      <div id="testerContent" style="display:none;">
+        <div class="tester-header">
+          <div class="tester-title-row">
+            <span class="badge" id="testerMethodBadge">GET</span>
+            <div class="tester-path" id="testerPathTitle">/path</div>
+          </div>
+          <div class="tester-desc" id="testerDescription">Endpoint description</div>
+        </div>
+
+        <div id="pathParamsSection" class="form-section" style="display:none;">
+          <div class="section-title">Path Parameters</div>
+          <div class="param-grid" id="pathParamsGrid"></div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-title">
+            <span>Query Parameters</span>
+            <button type="button" class="btn-secondary" onclick="addQueryRow()">+ Add Param</button>
+          </div>
+          <div class="query-list" id="queryList"></div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-title">
+            <span>Headers</span>
+            <button type="button" class="btn-secondary" onclick="addHeaderRow()">+ Add Header</button>
+          </div>
+          <div class="headers-list" id="headersList"></div>
+        </div>
+
+        <div id="bodySection" class="form-section" style="display:none;">
+          <div class="section-title">Request Body (JSON)</div>
+          <textarea id="requestBodyInput" class="field-input" placeholder='{"key": "value"}'></textarea>
+        </div>
+
+        <div>
+          <button class="btn-send" id="btnSend" onclick="executeRequest()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            Send Request
+          </button>
+        </div>
+
+        <div id="responseBox" class="response-box" style="display:none;">
+          <div class="response-header">
+            <div class="response-status-group">
+              <span class="status-badge" id="responseStatusBadge">200 OK</span>
+              <span class="latency-pill" id="responseLatency">0ms</span>
+            </div>
+            <button class="copy-btn" onclick="copyResponse()">Copy Body</button>
+          </div>
+          <pre class="response-body-pre" id="responseBodyPre"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allEndpoints = [];
+let currentEndpoint = null;
+let activeGame = 'rocketleague';
+let activeService = 'ALL';
+
+async function init() {
+  try {
+    const res = await fetch('/__nihon/endpoints');
+    allEndpoints = await res.json();
+    const fnCount = allEndpoints.filter(e => e.game === 'fortnite').length;
+    const rlCount = allEndpoints.filter(e => e.game === 'rocketleague').length;
+    document.getElementById('sidebarFnCount').innerText = fnCount;
+    document.getElementById('sidebarRlCount').innerText = rlCount;
+    document.getElementById('endpointsCountText').innerText = allEndpoints.length;
+    loadStatus();
+    setInterval(loadStatus, 3000);
+  } catch (err) {
+    console.error('Failed to load endpoints:', err);
+  }
+}
+
+async function loadStatus() {
+  try {
+    const res = await fetch('/__nihon/status');
+    const data = await res.json();
+    if (data.activeWS !== undefined) {
+      document.getElementById('activeSessionsText').innerText = data.activeWS;
+    }
+  } catch {}
+}
+
+function switchView(view) {
+  document.getElementById('navHome').classList.remove('active');
+  document.getElementById('navFortnite').classList.remove('active');
+  document.getElementById('navRocketLeague').classList.remove('active');
+
+  if (view === 'home') {
+    document.getElementById('navHome').classList.add('active');
+    document.getElementById('viewHome').style.display = 'block';
+    document.getElementById('viewGame').style.display = 'none';
+    return;
+  }
+
+  activeGame = view;
+  activeService = 'ALL';
+  currentEndpoint = null;
+  document.getElementById('emptyTesterPrompt').style.display = 'flex';
+  document.getElementById('testerContent').style.display = 'none';
+  document.getElementById('viewHome').style.display = 'none';
+  document.getElementById('viewGame').style.display = 'flex';
+
+  if (view === 'fortnite') {
+    document.getElementById('navFortnite').classList.add('active');
+    document.getElementById('centerTitle').innerHTML = '<img class="nav-icon-img" src="/__nihon/fortnite.png"> Fortnite';
+  } else {
+    document.getElementById('navRocketLeague').classList.add('active');
+    document.getElementById('centerTitle').innerHTML = '<img class="nav-icon-img" src="/__nihon/rocketleague.png"> Rocket League';
+  }
+
+  rebuildServiceFilter();
+  renderEndpoints();
+}
+
+function rebuildServiceFilter() {
+  const gameEps = allEndpoints.filter(e => e.game === activeGame);
+  const services = Array.from(new Set(gameEps.map(e => e.service || 'General'))).sort();
+  const filter = document.getElementById('serviceFilter');
+  filter.innerHTML = '';
+
+  const allChip = document.createElement('div');
+  allChip.className = 'service-chip active';
+  allChip.innerText = 'All';
+  allChip.onclick = () => setServiceFilter('ALL', allChip);
+  filter.appendChild(allChip);
+
+  services.forEach(s => {
+    const chip = document.createElement('div');
+    chip.className = 'service-chip';
+    chip.innerText = s;
+    chip.onclick = () => setServiceFilter(s, chip);
+    filter.appendChild(chip);
+  });
+}
+
+function setServiceFilter(svc, el) {
+  activeService = svc;
+  document.querySelectorAll('.service-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderEndpoints();
+}
+
+function filterEndpoints() { renderEndpoints(); }
+
+function renderEndpoints() {
+  const container = document.getElementById('endpointList');
+  container.innerHTML = '';
+  const search = document.getElementById('endpointSearch').value.toLowerCase().trim();
+
+  const filtered = allEndpoints.filter(e => {
+    if (e.game !== activeGame) return false;
+    if (activeService !== 'ALL' && e.service !== activeService) return false;
+    if (!search) return true;
+    return e.path.toLowerCase().includes(search) || e.method.toLowerCase().includes(search) || (e.service && e.service.toLowerCase().includes(search));
+  });
+
+  document.getElementById('filteredCountText').innerText = filtered.length;
+
+  filtered.forEach(e => {
+    const card = document.createElement('div');
+    card.className = 'endpoint-card' + (currentEndpoint === e ? ' selected' : '');
+    card.onclick = () => selectEndpoint(e, card);
+
+    const top = document.createElement('div');
+    top.className = 'endpoint-card-top';
+
+    const badge = document.createElement('span');
+    badge.className = 'badge badge-' + e.method.toLowerCase();
+    badge.innerText = e.method;
+
+    const path = document.createElement('span');
+    path.className = 'endpoint-path';
+    path.innerText = e.path;
+    path.title = e.path;
+
+    top.appendChild(badge);
+    top.appendChild(path);
+
+    const tag = document.createElement('div');
+    tag.className = 'endpoint-service-tag';
+    tag.innerText = e.service || 'General';
+
+    card.appendChild(top);
+    card.appendChild(tag);
+    container.appendChild(card);
+  });
+}
+
+function selectEndpoint(e, cardEl) {
+  currentEndpoint = e;
+  document.querySelectorAll('.endpoint-card').forEach(c => c.classList.remove('selected'));
+  if (cardEl) cardEl.classList.add('selected');
+
+  document.getElementById('emptyTesterPrompt').style.display = 'none';
+  document.getElementById('testerContent').style.display = 'block';
+
+  const badge = document.getElementById('testerMethodBadge');
+  badge.className = 'badge badge-' + e.method.toLowerCase();
+  badge.innerText = e.method;
+
+  document.getElementById('testerPathTitle').innerText = e.path;
+  document.getElementById('testerDescription').innerText = e.description || (e.service + ' endpoint');
+
+  const paramMatches = e.path.match(/(\{[a-zA-Z0-9_]+\}|:[a-zA-Z0-9_]+)/g) || [];
+  const pathSection = document.getElementById('pathParamsSection');
+  const pathGrid = document.getElementById('pathParamsGrid');
+  pathGrid.innerHTML = '';
+
+  if (paramMatches.length > 0) {
+    pathSection.style.display = 'block';
+    paramMatches.forEach(p => {
+      const name = p.startsWith('{') ? p.slice(1, -1) : p.slice(1);
+      const group = document.createElement('div');
+      group.className = 'field-group';
+      group.innerHTML = `<label class="field-label">${name}</label><input type="text" class="field-input path-param-input" data-token="${p}" value="${getDefaultParamValue(name)}">`;
+      pathGrid.appendChild(group);
+    });
+  } else {
+    pathSection.style.display = 'none';
+  }
+
+  document.getElementById('queryList').innerHTML = '';
+
+  const headersList = document.getElementById('headersList');
+  headersList.innerHTML = '';
+  addHeaderRow('Authorization', 'bearer nihon_token');
+  if (['POST', 'PUT', 'PATCH'].includes(e.method)) {
+    addHeaderRow('Content-Type', 'application/json');
+  }
+
+  const bodySection = document.getElementById('bodySection');
+  const bodyInput = document.getElementById('requestBodyInput');
+  if (['POST', 'PUT', 'PATCH'].includes(e.method)) {
+    bodySection.style.display = 'block';
+    bodyInput.value = getDefaultBody(e);
+  } else {
+    bodySection.style.display = 'none';
+    bodyInput.value = '';
+  }
+
+  document.getElementById('responseBox').style.display = 'none';
+}
+
+function getDefaultParamValue(name) {
+  const n = name.toLowerCase();
+  if (n.includes('accountid') || n === 'id') return '896ae9a556614a24a29d389149397d35';
+  if (n.includes('puid')) return '0002b4b3768f43578d189888f900f724';
+  if (n.includes('dep')) return 'da32ae9c12ae40e8a112c52e1f17f3ba';
+  if (n.includes('productid')) return 'e6bcca5b37d0457ca881aec508205542';
+  if (n.includes('ns')) return '9773aa1aa54f4f7b80e44bef04986cea';
+  if (n.includes('key')) return 'epicgames_tos';
+  if (n.includes('build')) return '-1248469100';
+  if (n.includes('env')) return 'Prod';
+  if (n.includes('platform')) return 'Epic';
+  if (n.includes('lang')) return 'FRA';
+  return 'default';
+}
+
+function getDefaultBody(e) {
+  const p = e.path.toLowerCase();
+  if (p.includes('getshopcatalogue')) return '{"ShopIDs":[1,2]}';
+  if (p.includes('rocketpass')) return '{"RocketPassID":31}';
+  if (p.includes('createclub')) return '{"ClubName":"Nihon","ClubTag":"NHN","PrimaryColor":3,"AccentColor":12}';
+  return '{}';
+}
+
+function addHeaderRow(key = '', val = '') {
+  const container = document.getElementById('headersList');
+  const row = document.createElement('div');
+  row.className = 'kv-row';
+  row.innerHTML = `<input type="text" class="field-input header-key" placeholder="Header Name" value="${key}"><input type="text" class="field-input header-val" placeholder="Value" value="${val}"><button type="button" class="btn-remove" onclick="this.parentElement.remove()">×</button>`;
+  container.appendChild(row);
+}
+
+function addQueryRow(key = '', val = '') {
+  const container = document.getElementById('queryList');
+  const row = document.createElement('div');
+  row.className = 'kv-row';
+  row.innerHTML = `<input type="text" class="field-input query-key" placeholder="Query Key" value="${key}"><input type="text" class="field-input query-val" placeholder="Value" value="${val}"><button type="button" class="btn-remove" onclick="this.parentElement.remove()">×</button>`;
+  container.appendChild(row);
+}
+
+async function executeRequest() {
+  if (!currentEndpoint) return;
+  const btn = document.getElementById('btnSend');
+  btn.disabled = true;
+
+  let url = currentEndpoint.path;
+  document.querySelectorAll('.path-param-input').forEach(input => {
+    const token = input.getAttribute('data-token');
+    const val = encodeURIComponent(input.value.trim() || 'default');
+    url = url.replace(token, val);
+  });
+
+  const qParams = [];
+  document.querySelectorAll('#queryList .kv-row').forEach(row => {
+    const k = row.querySelector('.query-key').value.trim();
+    const v = row.querySelector('.query-val').value.trim();
+    if (k) qParams.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+  });
+  if (qParams.length > 0) {
+    url += (url.includes('?') ? '&' : '?') + qParams.join('&');
+  }
+
+  const headers = {};
+  document.querySelectorAll('#headersList .kv-row').forEach(row => {
+    const k = row.querySelector('.header-key').value.trim();
+    const v = row.querySelector('.header-val').value.trim();
+    if (k) headers[k] = v;
+  });
+
+  const method = (currentEndpoint.method === 'ALL' || currentEndpoint.method === 'WS') ? 'GET' : currentEndpoint.method;
+  const opts = { method, headers };
+  if (['POST', 'PUT', 'PATCH'].includes(method)) {
+    opts.body = document.getElementById('requestBodyInput').value;
+  }
+
+  const startTime = performance.now();
+  try {
+    const res = await fetch(url, opts);
+    const duration = Math.round(performance.now() - startTime);
+
+    const statusBadge = document.getElementById('responseStatusBadge');
+    statusBadge.innerText = res.status + ' ' + (res.statusText || '');
+    if (res.status >= 200 && res.status < 300) {
+      statusBadge.className = 'status-badge status-success';
+    } else if (res.status >= 400 && res.status < 500) {
+      statusBadge.className = 'status-badge status-client-error';
+    } else {
+      statusBadge.className = 'status-badge status-server-error';
+    }
+
+    document.getElementById('responseLatency').innerText = duration + 'ms';
+    const contentType = res.headers.get('content-type') || '';
+    let bodyText = '';
+    if (contentType.includes('application/json')) {
+      const data = await res.json();
+      bodyText = JSON.stringify(data, null, 2);
+    } else {
+      bodyText = await res.text();
+    }
+
+    document.getElementById('responseBodyPre').innerText = bodyText || '(Empty Response)';
+    document.getElementById('responseBox').style.display = 'block';
+  } catch (err) {
+    const duration = Math.round(performance.now() - startTime);
+    const statusBadge = document.getElementById('responseStatusBadge');
+    statusBadge.innerText = 'FETCH ERROR';
+    statusBadge.className = 'status-badge status-server-error';
+    document.getElementById('responseLatency').innerText = duration + 'ms';
+    document.getElementById('responseBodyPre').innerText = 'Error: ' + err.message;
+    document.getElementById('responseBox').style.display = 'block';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function copyResponse() {
+  const text = document.getElementById('responseBodyPre').innerText;
+  navigator.clipboard.writeText(text);
+}
+
+window.onload = init;
+</script>
+</body>
+</html>

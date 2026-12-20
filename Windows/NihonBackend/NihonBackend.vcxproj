@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A1B2C3D4-0001-4000-8000-000000000001}</ProjectGuid>
+    <Keyword>MakeFileProj</Keyword>
+    <RootNamespace>NihonBackend</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="..\..\Nihon.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Platform)'=='x64'">
+    <GoArch>amd64</GoArch>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Platform)'=='Win32'">
+    <GoArch>386</GoArch>
+  </PropertyGroup>
+  <PropertyGroup>
+    <NMakeBuildCommandLine>if not exist "$(OutDir)" mkdir "$(OutDir)" &amp;&amp; cd /d "$(ProjectDir)" &amp;&amp; set CGO_ENABLED=0&amp;&amp; set GOOS=windows&amp;&amp; set GOARCH=$(GoArch)&amp;&amp; go build -o "$(OutDir)NihonBackend.exe" .</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>del /q "$(OutDir)NihonBackend.exe" 2&gt;nul &amp; if not exist "$(OutDir)" mkdir "$(OutDir)" &amp;&amp; cd /d "$(ProjectDir)" &amp;&amp; set CGO_ENABLED=0&amp;&amp; set GOOS=windows&amp;&amp; set GOARCH=$(GoArch)&amp;&amp; go build -a -o "$(OutDir)NihonBackend.exe" .</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>del /q "$(OutDir)NihonBackend.exe" 2&gt;nul</NMakeCleanCommandLine>
+    <NMakeOutput>$(OutDir)NihonBackend.exe</NMakeOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="go.mod" />
+    <None Include="main.go" />
+    <None Include="assets\dashboard.html" />
+    <None Include="assets\nihon.png" />
+    <None Include="assets\fortnite.png" />
+    <None Include="assets\rocketleague.png" />
+    <None Include="Fortnite\backend.go" />
+    <None Include="Fortnite\routes\routes.go" />
+    <None Include="Fortnite\responses\responses.go" />
+    <None Include="RocketLeague\backend.go" />
+    <None Include="RocketLeague\config\config.go" />
+    <None Include="RocketLeague\config\sdk_default.json" />
+    <None Include="RocketLeague\profile\store.go" />
+    <None Include="RocketLeague\profile\inventory.go" />
+    <None Include="RocketLeague\profile\shop.go" />
+    <None Include="RocketLeague\profile\rocketpass.go" />
+    <None Include="RocketLeague\profile\club.go" />
+    <None Include="RocketLeague\profile\friends.go" />
+    <None Include="RocketLeague\responses\json.go" />
+    <None Include="RocketLeague\responses\eos.go" />
+    <None Include="RocketLeague\responses\psynet.go" />
+    <None Include="RocketLeague\responses\stomp.go" />
+    <None Include="RocketLeague\routes\http.go" />
+    <None Include="RocketLeague\routes\rpc.go" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="ThirdParty">
+      <UniqueIdentifier>{81249E7F-13CB-5C15-A4BB-AC6500583207}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ThirdParty\zydis">
+      <UniqueIdentifier>{3026384F-1C0A-512D-B649-EC64E389999B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="CrashReporter">
+      <UniqueIdentifier>{5B0E7A11-3C2D-4F6A-9E10-7A2C4D8B1F01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine">
+      <UniqueIdentifier>{74500DA1-9856-59DF-B625-1CF1C5052203}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame">
+      <UniqueIdentifier>{D476E4CA-AA3B-51B4-9C0E-A1F61F14128B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FortniteGame\UEFN">
+      <UniqueIdentifier>{29013ED5-7D34-5AF2-888C-A775B5C37E81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RocketGame">
+      <UniqueIdentifier>{6E2B8F14-9C41-4A7D-B3E2-1F5A7C8D9E02}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ThirdParty\zydis\Zydis.h"><Filter>ThirdParty\zydis</Filter></ClInclude>
+    <ClInclude Include="Engine\Logger.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\Stage.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="CrashReporter\Public\CrashReporter.h"><Filter>CrashReporter</Filter></ClInclude>
+    <ClInclude Include="Engine\Options.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\Patchfinder.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\Redirection.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\Dumper.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\Unreal.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\BackendLoader.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\framework.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="Engine\pch.h"><Filter>Engine</Filter></ClInclude>
+    <ClInclude Include="FortniteGame\Hooks.h"><Filter>FortniteGame</Filter></ClInclude>
+    <ClInclude Include="FortniteGame\CurlFallback.h"><Filter>FortniteGame</Filter></ClInclude>
+    <ClInclude Include="FortniteGame\URL.h"><Filter>FortniteGame</Filter></ClInclude>
+    <ClInclude Include="FortniteGame\UEFN\UEFN.h"><Filter>FortniteGame\UEFN</Filter></ClInclude>
+    <ClInclude Include="RocketGame\Hooks.h"><Filter>RocketGame</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="dllmain.cpp"></ClCompile>
+    <ClCompile Include="CrashReporter\Private\CrashReporter.cpp"><Filter>CrashReporter</Filter></ClCompile>
+    <ClCompile Include="Engine\BackendLoader.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="Engine\Options.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="Engine\Patchfinder.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="Engine\Redirection.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="Engine\Dumper.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="Engine\Unreal.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="Engine\pch.cpp"><Filter>Engine</Filter></ClCompile>
+    <ClCompile Include="FortniteGame\Hooks.cpp"><Filter>FortniteGame</Filter></ClCompile>
+    <ClCompile Include="FortniteGame\UEFN\UEFN.cpp"><Filter>FortniteGame\UEFN</Filter></ClCompile>
+    <ClCompile Include="RocketGame\Hooks.cpp"><Filter>RocketGame</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\zydis\Zydis.c"><Filter>ThirdParty\zydis</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="config.json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,84 @@
+#pragma once
+
+#include "ServerConfig.h"
+#include <Windows.h>
+#include <atomic>
+#include <mutex>
+#include <queue>
+#include <string>
+#include <unordered_set>
+
+namespace NihonGS {
+
+enum class ServerState : int {
+    Initializing = 0,
+    Ready = 1,
+    Listening = 2
+};
+
+class GameServer {
+public:
+    static void Start(HMODULE selfModule);
+    static void Stop();
+
+    static ServerSettings& Settings() { return s_Settings; }
+    static DynamicCatalog& Catalog() { return s_Catalog; }
+    static ServerState State() { return static_cast<ServerState>(s_State.load()); }
+    static bool IsEngineReady() { return s_EngineReady.load(); }
+
+    static std::string BuildLaunchURL(const ServerSettings& cfg);
+    static void StartMatch();
+    static void RestartMatch();
+    static void ForceStartMatch();
+    static void ReturnToMenu();
+    static void QueueCommand(const std::wstring& cmd);
+    static void QueueCommandUtf8(const std::string& cmd);
+
+    static std::string LastLaunchedURL();
+
+private:
+    static DWORD WINAPI WorkerThread(LPVOID param);
+    static void DiscoverCatalog();
+    static bool InstallViewportHook(void* viewportObj);
+    static void RemoveViewportHook();
+    static void InstallGameEventHook(void* gameEventObj);
+    static void InstallMatchTypeHook(void* matchTypeObj);
+    static void HookedProcessEvent(void* obj, void* func, void* parms, void* result);
+    static void HookedGameEventPE(void* obj, void* func, void* parms, void* result);
+    static void HookedMatchTypePE(void* obj, void* func, void* parms, void* result);
+    static void ExecuteOnGameThread(void* viewportObj, const std::wstring& cmd);
+    static void DestroyLocalPlayerOnGameThread(void* viewportObj);
+    static void ConfigureMatchOnGameThread();
+
+    static inline HMODULE s_SelfModule = nullptr;
+    static inline HANDLE s_Thread = nullptr;
+    static inline std::atomic<bool> s_Running{ false };
+    static inline std::atomic<bool> s_EngineReady{ false };
+    static inline std::atomic<int> s_State{ 0 };
+    static inline std::atomic<bool> s_InHook{ false };
+    static inline std::atomic<bool> s_PendingStripLocalPlayer{ false };
+
+    static inline void** s_HookedSlot = nullptr;
+    static inline void* s_OriginalProcessEvent = nullptr;
+    static inline void** s_GameEventHookedSlot = nullptr;
+    static inline void* s_GameEventOrigPE = nullptr;
+    static inline void** s_MatchTypeHookedSlot = nullptr;
+    static inline void* s_MatchTypeOrigPE = nullptr;
+    static inline void* s_FnViewportConsoleCommand = nullptr;
+    static inline void* s_GamePlayersArray = nullptr;
+    static inline void* s_ConfiguredGameEvent = nullptr;
+    static inline bool s_HostPlayerRemoved = false;
+    static inline bool s_MatchAutoStarted = false;
+    static inline int32_t s_PlayersArrayOff = -1;
+    static inline uint64_t s_FirstPlayerJoinMs = 0;
+    static inline std::atomic<bool> s_PendingForceStart{ false };
+    static inline uint64_t s_LastScanMs = 0;
+
+    static inline ServerSettings s_Settings{};
+    static inline DynamicCatalog s_Catalog{};
+    static inline std::mutex s_CmdMutex;
+    static inline std::queue<std::wstring> s_PendingCommands;
+    static inline std::string s_LastURL;
+};
+
+}

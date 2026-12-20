@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Core">
+      <UniqueIdentifier>{B1B2C3D4-0004-4000-8000-000000000001}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UE3">
+      <UniqueIdentifier>{B1B2C3D4-0004-4000-8000-000000000002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Console">
+      <UniqueIdentifier>{B1B2C3D4-0004-4000-8000-000000000003}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ThirdParty\imgui">
+      <UniqueIdentifier>{B1B2C3D4-0004-4000-8000-000000000004}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Core\Logger.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\Memory.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="UE3\UE3Types.h"><Filter>UE3</Filter></ClInclude>
+    <ClInclude Include="UE3\UE3Engine.h"><Filter>UE3</Filter></ClInclude>
+    <ClInclude Include="Console\ConsoleUnlocker.h"><Filter>Console</Filter></ClInclude>
+    <ClInclude Include="Console\ConsoleOverlay.h"><Filter>Console</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imconfig.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imgui.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imgui_internal.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imgui_impl_dx11.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imgui_impl_win32.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imstb_rectpack.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imstb_textedit.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+    <ClInclude Include="ThirdParty\imgui\imstb_truetype.h"><Filter>ThirdParty\imgui</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="dllmain.cpp" />
+    <ClCompile Include="UE3\UE3Engine.cpp"><Filter>UE3</Filter></ClCompile>
+    <ClCompile Include="Console\ConsoleUnlocker.cpp"><Filter>Console</Filter></ClCompile>
+    <ClCompile Include="Console\ConsoleOverlay.cpp"><Filter>Console</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui\imgui.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui\imgui_draw.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui\imgui_tables.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui\imgui_widgets.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui\imgui_impl_dx11.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="ThirdParty\imgui\imgui_impl_win32.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="NihonClient.ini" />
+  </ItemGroup>
+</Project>

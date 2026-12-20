@@ -1,0 +1,32 @@
+{
+  "console": true,
+  "redirectMode": "default",
+  "crashReporter": true,
+  "logFile": true,
+  "redirectHosts": [
+    "ol.epicgames.com",
+    "ol.epicgames.net",
+    "on.epicgames.com",
+    "game-social.epicgames.com",
+    "ak.epicgames.com",
+    "epicgames.dev",
+    "superawesome.com"
+  ],
+  "redirectPaths": [
+    "/fortnite/api/cloudstorage/system"
+  ],
+  "redirectPathsDev": [
+    "/content/api/pages/"
+  ],
+  "backend": {
+    "url": "http://192.168.1.99:8080",
+    "useExternal": true
+  },
+  "partyhub": {
+    "loginUrl": "http://192.168.1.99:8080/login",
+    "registerUrl": "http://192.168.1.99:8080/register"
+  },
+  "fortnite": {
+    "fixMemLeak": true
+  }
+}

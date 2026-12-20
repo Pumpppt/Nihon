@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Core"><UniqueIdentifier>{C1B2C3D4-0005-4000-8000-000000000001}</UniqueIdentifier></Filter>
+    <Filter Include="UE3"><UniqueIdentifier>{C1B2C3D4-0005-4000-8000-000000000002}</UniqueIdentifier></Filter>
+    <Filter Include="Server"><UniqueIdentifier>{C1B2C3D4-0005-4000-8000-000000000003}</UniqueIdentifier></Filter>
+    <Filter Include="GUI"><UniqueIdentifier>{C1B2C3D4-0005-4000-8000-000000000004}</UniqueIdentifier></Filter>
+    <Filter Include="ThirdParty\imgui"><UniqueIdentifier>{C1B2C3D4-0005-4000-8000-000000000005}</UniqueIdentifier></Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Core\Logger.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\Memory.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="UE3\UE3Types.h"><Filter>UE3</Filter></ClInclude>
+    <ClInclude Include="UE3\UE3Engine.h"><Filter>UE3</Filter></ClInclude>
+    <ClInclude Include="Server\ServerConfig.h"><Filter>Server</Filter></ClInclude>
+    <ClInclude Include="Server\GameServer.h"><Filter>Server</Filter></ClInclude>
+    <ClInclude Include="GUI\NihonGUI.h"><Filter>GUI</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="dllmain.cpp" />
+    <ClCompile Include="UE3\UE3Engine.cpp"><Filter>UE3</Filter></ClCompile>
+    <ClCompile Include="Server\GameServer.cpp"><Filter>Server</Filter></ClCompile>
+    <ClCompile Include="GUI\NihonGUI.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClCompile Include="..\NihonClient\ThirdParty\imgui\imgui.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="..\NihonClient\ThirdParty\imgui\imgui_draw.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="..\NihonClient\ThirdParty\imgui\imgui_tables.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="..\NihonClient\ThirdParty\imgui\imgui_widgets.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="..\NihonClient\ThirdParty\imgui\imgui_impl_dx11.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+    <ClCompile Include="..\NihonClient\ThirdParty\imgui\imgui_impl_win32.cpp"><Filter>ThirdParty\imgui</Filter></ClCompile>
+  </ItemGroup>
+</Project>

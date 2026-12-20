@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A1B2C3D4-0002-4000-8000-000000000002}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>NihonRedirect</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="..\..\Nihon.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <TargetName>NihonRedirect</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <!-- no TLS based init guards for function-local statics: safe in a manually mapped image -->
+      <ThreadSafeInit>false</ThreadSafeInit>
+      <AdditionalIncludeDirectories>$(ProjectDir)ThirdParty\zydis;$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="ThirdParty\zydis\Zydis.h" />
+    <ClInclude Include="Engine\Logger.h" />
+    <ClInclude Include="Engine\Stage.h" />
+    <ClInclude Include="CrashReporter\Public\CrashReporter.h" />
+    <ClInclude Include="Engine\Options.h" />
+    <ClInclude Include="Engine\Patchfinder.h" />
+    <ClInclude Include="Engine\Redirection.h" />
+    <ClInclude Include="Engine\Dumper.h" />
+    <ClInclude Include="Engine\Unreal.h" />
+    <ClInclude Include="Engine\BackendLoader.h" />
+    <ClInclude Include="Engine\framework.h" />
+    <ClInclude Include="Engine\pch.h" />
+    <ClInclude Include="FortniteGame\Hooks.h" />
+    <ClInclude Include="FortniteGame\CurlFallback.h" />
+    <ClInclude Include="FortniteGame\URL.h" />
+    <ClInclude Include="FortniteGame\UEFN\UEFN.h" />
+    <ClInclude Include="RocketGame\Hooks.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="dllmain.cpp" />
+    <ClCompile Include="CrashReporter\Private\CrashReporter.cpp" />
+    <ClCompile Include="Engine\BackendLoader.cpp" />
+    <ClCompile Include="Engine\Options.cpp" />
+    <ClCompile Include="Engine\Patchfinder.cpp" />
+    <ClCompile Include="Engine\Redirection.cpp" />
+    <ClCompile Include="Engine\Dumper.cpp" />
+    <ClCompile Include="Engine\Unreal.cpp" />
+    <ClCompile Include="Engine\pch.cpp" />
+    <ClCompile Include="FortniteGame\Hooks.cpp" />
+    <ClCompile Include="FortniteGame\UEFN\UEFN.cpp" />
+    <ClCompile Include="RocketGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RocketGame\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ThirdParty\zydis\Zydis.c">
+      <CompileAs>CompileAsC</CompileAs>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <ConformanceMode>false</ConformanceMode>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="config.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

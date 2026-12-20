@@ -1,0 +1,69 @@
+{
+  "console": true,
+  "manualMapping": false,
+  "redType": "Fortnite",
+  "redirectMode": "default",
+  "crashReporter": true,
+  "logFile": true,
+  "redirectHosts": [
+    "ol.epicgames.com",
+    "ol.epicgames.net",
+    "on.epicgames.com",
+    "game-social.epicgames.com",
+    "ak.epicgames.com",
+    "epicgames.dev",
+    "superawesome.com"
+  ],
+  "redirectPaths": [
+    "/fortnite/api/v2/versioncheck/",
+    "/fortnite/api/game/v2/profile/",
+    "/content/api/pages/",
+    "/affiliate/api/public/affiliates/slug",
+    "/socialban/api/public/v1",
+    "/fortnite/api/cloudstorage/system"
+  ],
+  "redirectPathsDev": [
+    "/fortnite/api/game/v2/profile/",
+    "/affiliate/api/public/affiliates/slug",
+    "/content/api/pages/"
+  ],
+  "backend": {
+    "url": "http://127.0.0.1:5595",
+    "useExternal": false
+  },
+  "fortnite": {
+    "fixMemLeak": true
+  },
+  "uefn": {
+    "fixMemLeak": true,
+    "openFrontend": {
+      "enabled": true,
+      "map": "Frontend",
+      "delayMs": "3000"
+    }
+  },
+  "rocket": {
+    "redirectHosts": [
+      "psynet.gg",
+      "rl-psy.net",
+      "psyonix.com",
+      "rocketleague.com",
+      "rl-cdn.com",
+      "epicgames.dev",
+      "epicgames.com"
+    ],
+    "redirectPaths": [
+      "/v2/Config/",
+      "/Services",
+      "/rpc",
+      "/ws",
+      "/Auth/",
+      "/api/"
+    ],
+    "redirectPathsDev": [
+      "/Services",
+      "/rpc",
+      "/Auth/"
+    ]
+  }
+}
