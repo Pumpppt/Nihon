@@ -11,9 +11,9 @@ namespace NihonGS {
 
 class Logger {
 public:
-    static void Init(HMODULE selfModule) {
+    static void Init(HMODULE selfModule, bool enableLogFile = true) {
         std::lock_guard<std::mutex> lock(Mutex());
-        if (File()) {
+        if (!enableLogFile || File()) {
             return;
         }
         wchar_t path[MAX_PATH] = {};
@@ -23,7 +23,7 @@ public:
             if (slash != std::wstring::npos) {
                 full.resize(slash + 1);
             }
-            full += L"Nihon.log";
+            full += L"NihonGameserver.log";
             File() = _wfopen(full.c_str(), L"w");
         }
     }

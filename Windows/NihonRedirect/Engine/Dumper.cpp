@@ -15,7 +15,7 @@ namespace Nihon
     {
         namespace
         {
-            // Standard libcurl CURLoption constants (invariant across libcurl 7.x / 8.x).
+
             constexpr uint32_t OPT_NOBODY = 44;
             constexpr uint32_t OPT_UPLOAD = 46;
             constexpr uint32_t OPT_POST = 47;
@@ -37,7 +37,7 @@ namespace Nihon
 
             constexpr uint32_t OPT_POSTFIELDSIZE_LARGE = 30120;
 
-            constexpr size_t MaxBodyBytes = 4 * 1024 * 1024; // 4 MB cap per body
+            constexpr size_t MaxBodyBytes = 4 * 1024 * 1024;
             constexpr ULONGLONG IdleFlushMs = 1500;
 
             using CurlIoFn = size_t(__cdecl*)(char* ptr, size_t size, size_t nmemb, void* userdata);
@@ -277,7 +277,6 @@ namespace Nihon
                 json += ",\n  \"url\": ";
                 AppendJsonEscaped(json, rec.url);
 
-                // Client request
                 json += ",\n  \"request\": {\n    \"headers\": [";
                 for (size_t i = 0; i < rec.reqHeaders.size(); i++)
                 {
@@ -303,7 +302,6 @@ namespace Nihon
                 }
                 json += "\n  }";
 
-                // Server response
                 json += ",\n  \"response\": {\n    \"status\": ";
                 AppendJsonEscaped(json, rec.respStatus);
 
@@ -343,7 +341,6 @@ namespace Nihon
                              stem.c_str());
             }
 
-            // Must be called with g_lock held. Moves out the current record if it has content to dump.
             bool DetachRecordLocked(Session* s, DumpRecord& out)
             {
                 if (!s->hasUrl || !s->dirty)
@@ -476,7 +473,6 @@ namespace Nihon
 
                 size_t got = orig(buffer, size, nitems, userdata);
 
-                // CURL_READFUNC_ABORT (0x10000000) and CURL_READFUNC_PAUSE (0x10000001) are sentinel codes, not byte counts.
                 if (g_initialized && userdata && buffer && got > 0 && got <= size * nitems)
                 {
                     EnterCriticalSection(&g_lock);

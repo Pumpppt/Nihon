@@ -31,6 +31,9 @@
     "url": "http://127.0.0.1:5595",
     "useExternal": false
   },
+  "gameserver": {
+    "enabled": true
+  },
   "fortnite": {
     "fixMemLeak": true
   },
@@ -64,6 +67,39 @@
       "/Services",
       "/rpc",
       "/Auth/"
+    ]
+  },
+  "valorant": {
+    "redirectHosts": [
+      "pvp.net",
+      "riotgames.com",
+      "riotcdn.net",
+      "rgpub.io",
+      "valorant.com"
+    ],
+    "redirectPaths": [
+      "/v1/",
+      "/v2/",
+      "/v3/",
+      "/session/",
+      "/entitlements/",
+      "/store/",
+      "/mmr/",
+      "/match-details/",
+      "/core-game/",
+      "/pregame/",
+      "/parties/",
+      "/contracts/",
+      "/personalization/",
+      "/name-service/",
+      "/account-xp/",
+      "/config/"
+    ],
+    "redirectPathsDev": [
+      "/entitlements/",
+      "/store/",
+      "/contracts/",
+      "/personalization/"
     ]
   }
 }

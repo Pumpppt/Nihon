@@ -10,9 +10,9 @@ namespace NihonConsole {
 
 class Logger {
 public:
-    static void Init(HMODULE selfModule) {
+    static void Init(HMODULE selfModule, bool enableConsole = true, bool enableLogFile = true) {
         std::lock_guard<std::mutex> lock(Mutex());
-        if (!ConsoleAllocated()) {
+        if (enableConsole && !ConsoleAllocated()) {
             if (AllocConsole()) {
                 ConsoleAllocated() = true;
                 SetConsoleTitleW(L"NihonClient");
@@ -22,7 +22,7 @@ public:
             freopen_s(&dummy, "CONOUT$", "w", stderr);
             freopen_s(&dummy, "CONIN$", "r", stdin);
         }
-        if (File()) {
+        if (!enableLogFile || File()) {
             return;
         }
         wchar_t path[MAX_PATH] = {};

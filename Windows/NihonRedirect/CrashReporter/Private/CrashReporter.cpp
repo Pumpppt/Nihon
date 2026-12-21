@@ -10,7 +10,7 @@ namespace
 {
     constexpr int MaxModules = 512;
     constexpr int MaxRegions = 8;
-    constexpr int MaxRecordedSites = 64; // distinct (code, rip, target) triples that get logged, repeats are dropped
+    constexpr int MaxRecordedSites = 64;
     constexpr int MaxFrames = 32;
     constexpr int MaxRecordedFrames = 12;
 
@@ -28,7 +28,6 @@ namespace
         char Name[32];
     };
 
-    // Two tables so RefreshModules() can build a new one while a crash is reading the current one.
     FModuleEntry g_Modules[2][MaxModules];
     volatile LONG g_ModuleCount[2] = {};
     volatile LONG g_ActiveModules = 0;
@@ -53,7 +52,6 @@ namespace
     uint32_t g_ExeTimestamp = 0;
     char g_Context[256] = {};
 
-    // Fixed buffer, no heap: the fault may have happened while the heap lock is held.
     struct FLogLine
     {
         char Buffer[12288];
@@ -74,7 +72,7 @@ namespace
         }
     };
 
-    FLogLine g_FinalReport; // static: the final report never touches the stack of a possibly overflowed thread
+    FLogLine g_FinalReport;
 
     bool SafeCopy(const void* Source, void* Destination, size_t Size)
     {
@@ -106,7 +104,6 @@ namespace
             OutputDebugStringA(Line.Buffer);
     }
 
-    // ---- module table (built outside of any crash) ---------------------------------------------------------
     void BuildModuleTable()
     {
         const LONG Target = 1 - g_ActiveModules;
@@ -140,7 +137,6 @@ namespace
         InterlockedExchange(&g_ActiveModules, Target);
     }
 
-    // Lock free. Falls back to VirtualQuery for images loaded after the last refresh.
     void AddAddress(FLogLine& Line, ULONG64 Address)
     {
         const LONG Active = g_ActiveModules;
@@ -198,8 +194,6 @@ namespace
         }
     }
 
-    // Walks the stack of the faulting context on a copy. A bad RIP (call through a garbage pointer) has no unwind info, so
-    // the return address is read from the top of the stack instead.
     int CaptureFrames(CONTEXT Context, ULONG64* Frames, int Max)
     {
         int Count = 0;
@@ -295,7 +289,6 @@ namespace
             Line.Add("  #%d ", i);
             AddAddress(Line, Frames[i]);
 
-            // The 10 bytes before a return address show the call form (FF 50 xx = call [rax+xx], FF 15 = call [rip+x], ...).
             uint8_t CallBytes[10] = {};
             if (SafeCopy(reinterpret_cast<const void*>(Frames[i] - sizeof(CallBytes)), CallBytes, sizeof(CallBytes)))
             {
@@ -309,15 +302,11 @@ namespace
 
     bool IsKnownProbe(const EXCEPTION_RECORD& Record)
     {
-        // the known anti-debug probe of the client (kernel address read), always handled by the game itself
+
         return (Record.ExceptionCode == EXCEPTION_ACCESS_VIOLATION || Record.ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && Record.NumberParameters >= 2 &&
             Record.ExceptionInformation[1] == 0xFFFFF78000000900;
     }
 
-    // ---- first chance recorder ------------------------------------------------------------------------------
-    // A vectored handler runs BEFORE any __try/__except in the game, so it sees faults that are raised and handled on
-    // purpose (this includes the guarded probes of the patch finder and the contained faults of the redirect hooks).
-    // It only records. Terminating here would kill clients over faults the game would have survived.
     LONG CALLBACK FirstChanceRecorder(PEXCEPTION_POINTERS ExceptionInfo)
     {
         const EXCEPTION_RECORD& Record = *ExceptionInfo->ExceptionRecord;
@@ -342,8 +331,6 @@ namespace
         const CONTEXT& Context = *ExceptionInfo->ContextRecord;
         const LONG64 Key = static_cast<LONG64>(Context.Rip * 31 + FaultAddress + (static_cast<ULONG64>(Record.ExceptionCode) << 40));
 
-        // Single slot instead of a thread_local flag: a fault raised while this handler runs, or by another thread
-        // meanwhile, is skipped instead of waited for.
         const LONG ThreadId = static_cast<LONG>(GetCurrentThreadId());
         if (InterlockedCompareExchange(&g_RecorderThread, ThreadId, 0) != 0)
             return EXCEPTION_CONTINUE_SEARCH;
@@ -374,10 +361,9 @@ namespace
         }
 
         InterlockedExchange(&g_RecorderThread, 0);
-        return EXCEPTION_CONTINUE_SEARCH; // never swallow it and never terminate: the game decides what happens next
+        return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    // ---- top level filter ----------------------------------------------------------------------------------
     LONG WINAPI UnhandledFilter(LPEXCEPTION_POINTERS ExceptionInfo)
     {
         const EXCEPTION_RECORD& Record = *ExceptionInfo->ExceptionRecord;
@@ -385,7 +371,6 @@ namespace
         if (IsKnownProbe(Record))
             return EXCEPTION_CONTINUE_SEARCH;
 
-        // one report per process; a second thread that crashes while it is written just waits for the process to end
         if (InterlockedExchange(&g_Reporting, 1) != 0)
         {
             Sleep(INFINITE);
@@ -404,12 +389,11 @@ namespace
         if (g_CrashLog != INVALID_HANDLE_VALUE)
             FlushFileBuffers(g_CrashLog);
 
-        Sleep(1500); // time to read the console
+        Sleep(1500);
         TerminateProcess(GetCurrentProcess(), Record.ExceptionCode);
         return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    // UE and anti-cheat both like to install their own top-level filter. Put ours back whenever it was replaced.
     DWORD WINAPI WatchdogThread(LPVOID)
     {
         while (!g_WatchdogStop)
@@ -472,7 +456,7 @@ namespace
         {
         }
     }
-} // namespace
+}
 
 void FCrashReporter::Register()
 {
@@ -486,7 +470,6 @@ void FCrashReporter::Register()
     OpenCrashLog();
     BuildModuleTable();
 
-    // console output only when the redirect console exists, so we never create one on our own
     if (GetConsoleWindow())
         g_Console = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
 
@@ -513,7 +496,7 @@ void FCrashReporter::Unregister()
     }
 
     SetUnhandledExceptionFilter(g_PreviousFilter);
-    // the watchdog exits on its own after its current sleep; the dll code it runs stays mapped until then
+
     if (g_Watchdog)
     {
         CloseHandle(g_Watchdog);

@@ -24,7 +24,6 @@ namespace Nihon
 
             constexpr const char* ReallocPattern = "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC ? 48 8B F1 41 8B D8 48 8B 0D ? ? ? ?";
 
-            // [0] game, [1] eos sdk. Signalled by NotifyRedirectVerified.
             HANDLE g_verified[2] = {nullptr, nullptr};
             volatile LONG g_requestCount = 0;
             volatile LONG g_memLeakFixed = 0;
@@ -34,7 +33,6 @@ namespace Nihon
                 return Patchfinder::FindFirstStringRef(ProcessRequestNeedles, std::size(ProcessRequestNeedles), module);
             }
 
-            // Old byte-walk, only used when the module has no usable .pdata entry.
             uint64_t FindFunctionStartHeuristic(uint64_t processRequestStr, bool isEos)
             {
                 uint8_t sig1[] = {0x4c, 0x8b, 0xdc};
@@ -75,7 +73,6 @@ namespace Nihon
                 return 0;
             }
 
-            // Plain data only, owns the __try. Writes one pointer into the vtable.
             bool PatchVtableSlot(uint64_t slot, void* hook, void** original, uint64_t processRequest)
             {
                 __try
@@ -84,7 +81,6 @@ namespace Nihon
                     if (!VirtualProtect((void*)slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect))
                         return false;
 
-                    // original first: the hook may run the instant the slot is written
                     if (original)
                         *original = (void*)processRequest;
                     *(void**)slot = hook;
@@ -111,7 +107,6 @@ namespace Nihon
                     return false;
                 }
 
-                // exact start from the unwind table, byte-walk only if that comes back empty
                 uint64_t processRequest = Patchfinder::FindFunctionStart(processRequestStr, module);
                 if (processRequest)
                     Logger::Info("hooks", "%s processrequest at 0x%llx (pdata)", moduleName, (unsigned long long)processRequest);
@@ -151,10 +146,6 @@ namespace Nihon
                 return true;
             }
 
-            // ---- mem leak fix -------------------------------------------------------------------------
-            // The reference lib applies this after a handful of requests, not at start-up: the function it turns into
-            // a bare `ret` is part of the request machinery, and patching it before the first requests went through
-            // is the same thing as skipping a call the engine still needs while it initialises.
             uint64_t FindMemLeakTarget()
             {
                 Patchfinder::Pattern pattern("48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 01 4C 8B C2 48 8D 54 24 ? 48 8B D9 FF 50 30");
@@ -206,8 +197,6 @@ namespace Nihon
                     ApplyMemLeakFix();
             }
 
-            // ---- the hooks themselves -------------------------------------------------------------------
-            // Whatever happens while redirecting, the original ProcessRequest always runs afterwards.
             bool ProcessRequestHook(Unreal::FCurlHttpRequest* self)
             {
                 if (self)
@@ -229,7 +218,6 @@ namespace Nihon
                 return Unreal::FCurlHttpRequest::ProcessRequestOG__EOS(self);
             }
 
-            // Curl-only mode never sees the vtable hook's 5th request, so give the engine time to settle instead.
             DWORD WINAPI DelayedMemLeakThread(LPVOID)
             {
                 Sleep(25000);
@@ -295,11 +283,9 @@ namespace Nihon
             bool permanentFail = false;
             bool curlInstalled = false;
 
-            // 1. curl_easy_setopt first: nothing may leave unredirected while processrequest is still being looked for
             SetStage("hooks:curl fallback");
             curlInstalled = CurlFallback::Install(gameModule, eosModule);
 
-            // 2. then processrequest. As soon as it is hooked the curl hooks are not needed any more.
             const ULONGLONG deadline = GetTickCount64() + 4000;
             for (;;)
             {
@@ -342,7 +328,6 @@ namespace Nihon
                     eosHooked = InitializeForModule((uint64_t)eosModule, (void*)ProcessRequestHookEos,
                                                     (void**)&Unreal::FCurlHttpRequest::ProcessRequestOG__EOS, true, nullptr);
 
-                // processrequest is in: undo the curl hooks (game, and eos only if its own vtable hook landed)
                 if (curlInstalled)
                 {
                     CurlFallback::Uninstall(CurlFallback::ModuleGame);
@@ -360,7 +345,6 @@ namespace Nihon
             else
                 Logger::Info("hooks", "fortnite redirect engine ready, curl fallback active");
 
-            // the mem leak fix normally waits for the 5th request seen by the vtable hook, which will never come here
             HANDLE delayed = CreateThread(nullptr, 0, DelayedMemLeakThread, nullptr, 0, nullptr);
             if (delayed)
                 CloseHandle(delayed);

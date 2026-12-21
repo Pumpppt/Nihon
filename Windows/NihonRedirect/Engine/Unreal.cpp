@@ -163,8 +163,7 @@ namespace Nihon
 
         void FString::Dealloc()
         {
-            // GetURL() strings belong to the engine allocator. Without its Realloc the string is leaked (a few
-            // hundred bytes per request) instead of calling through a null pointer.
+
             if (String && FMemory__Realloc)
                 FMemory::Free(String);
             String = nullptr;
@@ -186,8 +185,6 @@ namespace Nihon
             volatile LONG g_disabled[2] = {};
             volatile LONG g_verified[2] = {};
 
-            // The redirected url lives in our own heap block: SetURL copies it, and this keeps the redirect
-            // independent of whether the engine allocator was found.
             wchar_t* HeapWide(size_t chars)
             {
                 return (wchar_t*)HeapAlloc(GetProcessHeap(), 0, chars * sizeof(wchar_t));
@@ -225,7 +222,6 @@ namespace Nihon
             if (!VTable || !PE::IsReadable(VTable, sizeof(void*)) || !PE::IsExecutable((uint64_t)VTable[0]))
                 return result;
 
-            // FString GetURL() const: `this` in rcx, hidden return buffer in rdx.
             ((void (*)(FCurlHttpRequest*, FString*))VTable[0])(this, &result);
             return result;
         }
@@ -238,7 +234,6 @@ namespace Nihon
 
             SetStage("redirect:find seturl");
 
-            // Getter loads `lea rdx, [this+off]`, so the setter is whatever else adds that same offset to `this`.
             if (VTable && PE::IsReadable(VTable, sizeof(void*) * 0x20) &&
                 Patchfinder::FindThisOffsetInGetter((uint64_t)VTable[0], urlOffset))
             {
@@ -252,7 +247,6 @@ namespace Nihon
                 }
             }
 
-            // Same default as the reference lib when the getter can't be decoded.
             if (count == 0)
             {
                 SetURLCandidates[slot][count++] = 10;
@@ -274,7 +268,6 @@ namespace Nihon
                 !PE::IsExecutable((uint64_t)VTable[index]))
                 return false;
 
-            // void SetURL(const FString&): a reference is a pointer to the string.
             ((void (*)(FCurlHttpRequest*, FString*))VTable[index])(this, &url);
             return true;
         }
@@ -305,7 +298,6 @@ namespace Nihon
                 return;
             }
 
-            // backend base + the original path/query. A bare host or a query without a path gets a '/'.
             const std::wstring& base = Redirection::BackendBase();
             const bool needsSlash = parts.tail.empty() || parts.tail[0] != L'/';
             const size_t length = base.size() + (needsSlash ? 1 : 0) + parts.tail.size();
@@ -333,8 +325,6 @@ namespace Nihon
             const bool verifying = g_verified[slot] < MaxVerifiedChecks;
             bool applied = false;
 
-            // Try the best candidate first. Until a request has been read back correctly, every redirect is
-            // verified, so a wrong slot is detected on the very first request instead of being trusted blindly.
             const int count = SetURLCandidateCount[slot];
             for (int attempt = 0; attempt < count && !applied; attempt++)
             {
@@ -353,7 +343,7 @@ namespace Nihon
 
                 SetStage("redirect:verify");
                 FString check = GetURL();
-                // The slot took the url if the engine now reports the backend. Prefix only: SetURL may normalise the rest.
+
                 bool matches = check.String && check.Length > base.size() &&
                                _wcsnicmp(check.String, base.c_str(), base.size()) == 0;
                 FreeEngineString(check);

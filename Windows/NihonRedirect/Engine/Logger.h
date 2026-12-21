@@ -10,8 +10,6 @@ namespace Nihon
     {
         inline bool ConsoleEnabled = false;
 
-        // Optional log file, opened once by OpenFile(). Writes are plain WriteFile calls on an append handle,
-        // so logging from game threads never touches a CRT lock or the heap for the file part.
         inline HANDLE FileHandle = INVALID_HANDLE_VALUE;
 
         inline bool Enabled()

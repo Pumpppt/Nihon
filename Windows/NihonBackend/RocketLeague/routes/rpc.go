@@ -458,6 +458,186 @@ func DispatchPsyNetRPC(s *profile.Store, service string, reqBody []byte) map[str
 			},
 		}
 
+	case strings.HasPrefix(lower, "challenges/getchallengedefault"),
+		strings.HasPrefix(lower, "challenges/getdefaultchallenges"),
+		strings.HasPrefix(lower, "challenges/getactivechallenges"),
+		strings.HasPrefix(lower, "challenges/defaultchallenges"),
+		strings.HasPrefix(lower, "challenges/challengedefault"),
+		strings.HasPrefix(lower, "challenges/default"),
+		strings.HasPrefix(lower, "challenges/getdefault"),
+		strings.HasPrefix(lower, "challenges/getchallenges"),
+		strings.HasPrefix(lower, "challenges/sync"):
+		return map[string]any{
+			"Result": map[string]any{
+				"Challenges": s.Challenges.Challenges,
+				"Folders":    s.Challenges.Folders,
+			},
+		}
+
+	case strings.HasPrefix(lower, "challenges/playerprogress"),
+		strings.HasPrefix(lower, "challenges/getchallengeprogress"),
+		strings.HasPrefix(lower, "challenges/getplayerprogress"):
+		var req struct {
+			PlayerID     string `json:"PlayerID"`
+			ChallengeIDs []int  `json:"ChallengeIDs"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		progress := s.GetChallengeProgressLocked(accID, req.ChallengeIDs)
+		return map[string]any{
+			"Result": map[string]any{
+				"ProgressData": progress,
+			},
+		}
+
+	case strings.HasPrefix(lower, "challenges/collectreward"),
+		strings.HasPrefix(lower, "challenges/requestreward"),
+		strings.HasPrefix(lower, "challenges/claimreward"):
+		var req struct {
+			PlayerID    string `json:"PlayerID"`
+			Id          int    `json:"Id"`
+			ChallengeID int    `json:"ChallengeID"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		cid := req.Id
+		if cid == 0 {
+			cid = req.ChallengeID
+		}
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		prog, granted, xpGranted := s.ClaimChallengeRewardLocked(accID, cid)
+		return map[string]any{
+			"Result": map[string]any{
+				"Id":               cid,
+				"ProgressData":     []profile.ChallengeProgress{prog},
+				"XP":               xpGranted,
+				"ProductData":      granted,
+				"Products":         granted,
+				"Currencies":       s.WalletCurrenciesLocked(),
+				"WalletCurrencies": s.WalletCurrenciesLocked(),
+				"PlayerRewards": map[string]any{
+					"ID":          cid,
+					"ProductData": granted,
+					"RewardDrops": granted,
+				},
+			},
+		}
+
+	case strings.HasPrefix(lower, "challenges/clearnewinfo"),
+		strings.HasPrefix(lower, "challenges/availablereceived"),
+		strings.HasPrefix(lower, "challenges/completereceived"):
+		var req struct {
+			PlayerID     string `json:"PlayerID"`
+			ChallengeIDs []int  `json:"ChallengeIDs"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		s.ClearChallengeNewInfoLocked(accID, req.ChallengeIDs)
+		return map[string]any{
+			"Result": map[string]any{},
+		}
+
+	case strings.HasPrefix(lower, "challenges/setprogress"):
+		var req struct {
+			PlayerID    string `json:"PlayerID"`
+			ChallengeID int    `json:"ChallengeID"`
+			Count       int    `json:"Count"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		prog := s.SetChallengeProgressLocked(accID, req.ChallengeID, req.Count)
+		return map[string]any{
+			"Result": map[string]any{
+				"ProgressData": []profile.ChallengeProgress{prog},
+			},
+		}
+
+	case strings.HasPrefix(lower, "challenges/resetchallengeprogress"):
+		var req struct {
+			PlayerID    string `json:"PlayerID"`
+			ChallengeID int    `json:"ChallengeID"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		s.ResetChallengeProgressLocked(accID, req.ChallengeID)
+		return map[string]any{
+			"Result": map[string]any{
+				"ProgressData": s.GetChallengeProgressLocked(accID, nil),
+			},
+		}
+
+	case strings.HasPrefix(lower, "challenges/resetallprogress"):
+		var req struct {
+			PlayerID string `json:"PlayerID"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		s.ResetChallengeProgressLocked(accID, 0)
+		return map[string]any{
+			"Result": map[string]any{
+				"ProgressData": s.GetChallengeProgressLocked(accID, nil),
+			},
+		}
+
+	case strings.HasPrefix(lower, "challenges/trainingcomplete"),
+		strings.HasPrefix(lower, "challenges/tutorialcomplete"),
+		strings.HasPrefix(lower, "challenges/ftegroupcomplete"),
+		strings.HasPrefix(lower, "challenges/ftecheckpointcomplete"):
+		var req struct {
+			PlayerID string `json:"PlayerID"`
+		}
+		_ = json.Unmarshal(reqBody, &req)
+		accID := extractChallengeAccountID(s, req.PlayerID)
+		s.SetChallengeProgressLocked(accID, 4001, 1)
+		s.SetChallengeProgressLocked(accID, 4002, 1)
+		return map[string]any{
+			"Result": map[string]any{
+				"ProgressData": s.GetChallengeProgressLocked(accID, []int{4001, 4002}),
+			},
+		}
+
+	case strings.HasPrefix(lower, "newspanels/sendinteractionevents"),
+		strings.HasPrefix(lower, "news/sendinteractionevents"),
+		strings.HasPrefix(lower, "communitynews/sendinteractionevents"),
+		strings.HasPrefix(lower, "news/interaction"):
+		return map[string]any{
+			"Result": map[string]any{},
+		}
+
+	case strings.HasPrefix(lower, "newspanels/"),
+		strings.HasPrefix(lower, "communitynews/"),
+		strings.HasPrefix(lower, "news/getcommunitynews"),
+		strings.HasPrefix(lower, "news/communitynews"),
+		strings.HasPrefix(lower, "news/getnews"),
+		strings.HasPrefix(lower, "news/getcontent"),
+		strings.HasPrefix(lower, "news/community"),
+		strings.HasPrefix(lower, "content/communitynews"),
+		strings.HasPrefix(lower, "content/getnews"),
+		strings.HasPrefix(lower, "blog/"):
+		return map[string]any{
+			"Result": map[string]any{
+				"ContentItems": s.News.ContentItems,
+			},
+		}
+
+	case strings.HasPrefix(lower, "players/getxp"):
+		return map[string]any{
+			"Result": map[string]any{
+				"TotalXP":       250000,
+				"XPLevel":       25,
+				"Level":         25,
+				"XPProgress":    5000,
+				"XPToNextLevel": 20000,
+				"TitleID":       "",
+			},
+		}
+
+	case strings.HasPrefix(lower, "ads/getads"):
+		return map[string]any{
+			"Result": map[string]any{
+				"Ads": []any{},
+			},
+		}
+
 	case strings.HasPrefix(lower, "filters/filtercontent"):
 		var req struct {
 			Content []string `json:"Content"`
@@ -478,4 +658,16 @@ func DispatchPsyNetRPC(s *profile.Store, service string, reqBody []byte) map[str
 			"Result": map[string]any{},
 		}
 	}
+}
+
+func extractChallengeAccountID(s *profile.Store, raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return s.Profile.AccountID
+	}
+	parts := strings.Split(raw, "|")
+	if len(parts) >= 2 && strings.TrimSpace(parts[1]) != "" {
+		return strings.TrimSpace(parts[1])
+	}
+	return raw
 }

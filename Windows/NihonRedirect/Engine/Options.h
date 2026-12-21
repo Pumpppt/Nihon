@@ -9,17 +9,17 @@ namespace Nihon
     {
         Fortnite,
         UEFN,
-        RocketLeague
+        RocketLeague,
+        Valorant
     };
 
-    // Which requests leave for the backend. Mirrors the reference lib's URL sets.
     enum class RedirectMode
     {
-        Default, // every request to a host in redirectHosts (private server)
-        Hybrid,  // only requests whose path starts with one of redirectPaths, everything else stays official
-        Dev,     // like hybrid but only the redirectPathsDev subset (profile / affiliates / content pages)
-        All,     // every request
-        Dumper   // no redirection; dumps client requests and server responses to dumps/
+        Default,
+        Hybrid,
+        Dev,
+        All,
+        Dumper
     };
 
     namespace Options
@@ -36,11 +36,9 @@ namespace Nihon
         inline bool FixMemLeakFortnite = true;
         inline bool FixMemLeakUefn = true;
 
-        // UEFN: open the Frontend level once the redirect is active (uefn.openFrontend in config.json)
         inline bool UefnOpenFrontend = true;
         inline std::wstring UefnFrontendMap = L"Frontend";
         inline int UefnOpenDelayMs = 3000;
-
 
         inline RedirectMode Mode = RedirectMode::Default;
         inline std::vector<std::wstring> RedirectHosts;
@@ -49,8 +47,8 @@ namespace Nihon
 
         inline bool CrashReporter = true;
         inline bool LogFile = true;
+        inline bool GameserverEnabled = true;
 
-        // Folder this dll lives in, with trailing slash. config.json and the log files sit there.
         std::wstring Directory();
 
         void Load();

@@ -2,6 +2,7 @@ package config
 
 import _ "embed"
 
+//go:embed sdk_default.json
 var SDKDefaultJSON []byte
 
 const (

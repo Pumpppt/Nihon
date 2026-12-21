@@ -96,7 +96,6 @@ namespace Nihon
         public:
             void** VTable;
 
-            // vtable slots that look like SetURL(const FString&), best guess first. [0] game, [1] eos sdk.
             static constexpr int MaxSetURLCandidates = 4;
             static inline int64_t SetURLCandidates[2][MaxSetURLCandidates] = {};
             static inline int SetURLCandidateCount[2] = {};
@@ -108,9 +107,6 @@ namespace Nihon
             static inline bool (*ProcessRequestOG)(FCurlHttpRequest* self);
             static inline bool (*ProcessRequestOG__EOS)(FCurlHttpRequest* self);
 
-            // Swaps the request url for the backend one when it matches the redirect rules. Never throws:
-            // a fault inside is contained, counted, and after a few of them the vtable redirect for that
-            // module turns itself off (the curl fallback, if installed, keeps working).
             bool RedirectRequest(bool isEos);
 
         private:

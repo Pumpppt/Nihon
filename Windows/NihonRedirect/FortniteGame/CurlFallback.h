@@ -11,27 +11,17 @@
 #include <cstring>
 #include <initializer_list>
 
-// Inline hook on curl_easy_setopt that swaps CURLOPT_URL values. It is the stop-gap for requests that are
-// created before the FCurlHttpRequest vtable hook lands, and the safety net when that hook can't be verified.
-//
-// What makes this safe, compared to a bare "overwrite the first 14 bytes":
-//   * only exact function starts (.pdata) with the variadic-spill prologue, then a curl_easy_setopt fingerprint
-//     (null check on the handle, CURLE_BAD_FUNCTION_ARGUMENT) so curl_multi_setopt / curl_easy_getinfo are left alone
-//   * the stolen bytes are whole instructions, decoded and checked for RIP relative operands / branches
-//   * every other thread is suspended while the bytes change, and a thread parked inside the stolen bytes is
-//     moved onto the trampoline copy
-//   * the stub and trampoline memory is never freed, so a thread still running in it when the hook is removed
-//     returns into valid code
-//   * the hook only touches values that look like a URL (scheme://), never an arbitrary user pointer
 namespace Nihon
 {
     namespace CurlFallback
     {
         constexpr uint32_t CURLOPT_URL_VAL = 10002;
+        constexpr uint32_t CURLOPT_SSL_VERIFYPEER_VAL = 64;
+        constexpr uint32_t CURLOPT_SSL_VERIFYHOST_VAL = 81;
 
-        constexpr uint32_t PatchLength = 14;        // jmp [rip+0] + abs64
+        constexpr uint32_t PatchLength = 14;
         constexpr uint32_t MaxStolen = 32;
-        constexpr uint32_t SlotSize = 0x100;        // trampoline at +0, stub at +0x40
+        constexpr uint32_t SlotSize = 0x100;
         constexpr int MaxHooks = 32;
 
         enum Module : int
@@ -56,15 +46,11 @@ namespace Nihon
         inline uint8_t* SlotPool = nullptr;
         inline uint32_t SlotPoolUsed = 0;
 
-        // ---- replacement url storage -------------------------------------------------------------------
-        // libcurl copies CURLOPT_URL before curl_easy_setopt returns, so a small ring is plenty. Static, no
-        // thread_local, no heap.
         constexpr int RingSize = 64;
         constexpr size_t RingBuffer = 2048;
         inline char Ring[RingSize][RingBuffer] = {};
         inline volatile LONG RingIndex = 0;
 
-        // number of urls swapped by the hook so far (UEFN waits for the first one before opening the Frontend)
         inline volatile LONG RedirectedCount = 0;
 
         inline bool LooksLikeScheme(const char* url, size_t& schemeLength)
@@ -89,7 +75,6 @@ namespace Nihon
             return true;
         }
 
-        // Plain data only (no objects with destructors) so the caller can wrap it in __try.
         inline const char* ResolveRedirectTarget(const char* url)
         {
             size_t schemeLength = 0;
@@ -140,6 +125,26 @@ namespace Nihon
             if (pathLength == 0)
                 path[pathLength++] = L'/';
 
+            if (Options::RedType == RedirectType::Valorant &&
+                schemeLength == 5 &&
+                _strnicmp(url, "https://127.0.0.1:", 18) == 0)
+            {
+                const size_t fullLen = strlen(url);
+                if (fullLen < RingBuffer)
+                {
+                    char* out = Ring[(uint32_t)InterlockedIncrement(&RingIndex) % RingSize];
+                    memcpy(out, "http://", 7);
+                    memcpy(out + 7, url + 8, fullLen - 7);
+                    if (Logger::Enabled())
+                    {
+                        wchar_t from[512], to[512];
+                        if (MultiByteToWideChar(CP_UTF8, 0, url, -1, from, 512) > 0 && MultiByteToWideChar(CP_UTF8, 0, out, -1, to, 512) > 0)
+                            Logger::UrlFound(L"curl", from, true, to);
+                    }
+                    return out;
+                }
+            }
+
             if (!Redirection::ShouldRedirect(std::wstring_view(host, hostLength), std::wstring_view(path, pathLength)))
             {
                 if (Logger::Enabled())
@@ -178,8 +183,6 @@ namespace Nihon
             return out;
         }
 
-        // Called from the stub with the original rcx/rdx/r8 (handle, option, first vararg). Returns the value the
-        // original function should see in r8.
         inline void* __cdecl RedirectSetopt(void* handle, unsigned __int64 option, void* value)
         {
             if (!handle)
@@ -198,8 +201,12 @@ namespace Nihon
                 }
             }
 
-            // CURLoption is a 32 bit enum, the upper half of rdx is not guaranteed
-            if (!value || (uint32_t)option != CURLOPT_URL_VAL)
+            const uint32_t opt32 = (uint32_t)option;
+            if (Options::RedType == RedirectType::Valorant &&
+                (opt32 == CURLOPT_SSL_VERIFYPEER_VAL || opt32 == CURLOPT_SSL_VERIFYHOST_VAL))
+                return (void*)0;
+
+            if (!value || opt32 != CURLOPT_URL_VAL)
                 return value;
 
             __try
@@ -213,9 +220,6 @@ namespace Nihon
             }
         }
 
-        // ---- thread freezing ---------------------------------------------------------------------------
-        // Nothing between the suspend loop and the resume loop may allocate: a suspended thread can be holding
-        // the heap lock. Handle storage is static for that reason.
         namespace Freezer
         {
             constexpr int MaxThreads = 2048;
@@ -279,8 +283,6 @@ namespace Nihon
                 Scope(const Scope&) = delete;
                 Scope& operator=(const Scope&) = delete;
 
-                // A thread parked between two of the original instructions of the patched range continues at the
-                // same instruction in the trampoline copy instead of in the middle of the new jump.
                 void Retarget(uintptr_t target, uint32_t stolen, uint8_t* trampoline)
                 {
                     for (int i = 0; i < count; i++)
@@ -300,7 +302,6 @@ namespace Nihon
             };
         }
 
-        // ---- hook install / removal --------------------------------------------------------------------
         inline uint8_t* AllocateSlot()
         {
             if (!SlotPool)
@@ -321,7 +322,7 @@ namespace Nihon
 
         inline void EmitJumpAbsolute(uint8_t* at, uint64_t destination)
         {
-            at[0] = 0xff; // jmp qword ptr [rip+0]
+            at[0] = 0xff;
             at[1] = 0x25;
             *(uint32_t*)(at + 2) = 0;
             *(uint64_t*)(at + 6) = destination;
@@ -359,7 +360,6 @@ namespace Nihon
             uint8_t* trampoline = slot;
             uint8_t* stub = slot + 0x40;
 
-            // trampoline: the stolen instructions, then back into the function right after them
             memcpy(trampoline, (const void*)target, stolen);
             EmitJumpAbsolute(trampoline + stolen, target + stolen);
 
@@ -369,39 +369,36 @@ namespace Nihon
                     *p++ = b;
             };
 
-            // stub: keep the volatile registers, call RedirectSetopt(rcx, rdx, r8), put its result back into the
-            // saved r8 slot, restore, continue in the trampoline. Entry rsp is 8 mod 16 (return address), seven
-            // pushes plus 0x60 keep it 16 byte aligned at the call.
             uint8_t* p = stub;
-            emit(p, {0x50});             // push rax
-            emit(p, {0x51});             // push rcx
-            emit(p, {0x52});             // push rdx
-            emit(p, {0x41, 0x50});       // push r8
-            emit(p, {0x41, 0x51});       // push r9
-            emit(p, {0x41, 0x52});       // push r10
-            emit(p, {0x41, 0x53});       // push r11
-            emit(p, {0x48, 0x83, 0xec, 0x60});       // sub rsp, 60h  (shadow space + xmm0-3 save area)
-            emit(p, {0x0f, 0x11, 0x44, 0x24, 0x20}); // movups [rsp+20h], xmm0
-            emit(p, {0x0f, 0x11, 0x4c, 0x24, 0x30}); // movups [rsp+30h], xmm1
-            emit(p, {0x0f, 0x11, 0x54, 0x24, 0x40}); // movups [rsp+40h], xmm2
-            emit(p, {0x0f, 0x11, 0x5c, 0x24, 0x50}); // movups [rsp+50h], xmm3
-            emit(p, {0x48, 0xb8});                   // mov rax, imm64
+            emit(p, {0x50});
+            emit(p, {0x51});
+            emit(p, {0x52});
+            emit(p, {0x41, 0x50});
+            emit(p, {0x41, 0x51});
+            emit(p, {0x41, 0x52});
+            emit(p, {0x41, 0x53});
+            emit(p, {0x48, 0x83, 0xec, 0x60});
+            emit(p, {0x0f, 0x11, 0x44, 0x24, 0x20});
+            emit(p, {0x0f, 0x11, 0x4c, 0x24, 0x30});
+            emit(p, {0x0f, 0x11, 0x54, 0x24, 0x40});
+            emit(p, {0x0f, 0x11, 0x5c, 0x24, 0x50});
+            emit(p, {0x48, 0xb8});
             *(uint64_t*)p = (uint64_t)&RedirectSetopt;
             p += 8;
-            emit(p, {0xff, 0xd0});                   // call rax
-            emit(p, {0x48, 0x89, 0x44, 0x24, 0x78}); // mov [rsp+78h], rax   (saved r8)
-            emit(p, {0x0f, 0x10, 0x44, 0x24, 0x20}); // movups xmm0, [rsp+20h]
-            emit(p, {0x0f, 0x10, 0x4c, 0x24, 0x30}); // movups xmm1, [rsp+30h]
-            emit(p, {0x0f, 0x10, 0x54, 0x24, 0x40}); // movups xmm2, [rsp+40h]
-            emit(p, {0x0f, 0x10, 0x5c, 0x24, 0x50}); // movups xmm3, [rsp+50h]
-            emit(p, {0x48, 0x83, 0xc4, 0x60});       // add rsp, 60h
-            emit(p, {0x41, 0x5b});       // pop r11
-            emit(p, {0x41, 0x5a});       // pop r10
-            emit(p, {0x41, 0x59});       // pop r9
-            emit(p, {0x41, 0x58});       // pop r8
-            emit(p, {0x5a});             // pop rdx
-            emit(p, {0x59});             // pop rcx
-            emit(p, {0x58});             // pop rax
+            emit(p, {0xff, 0xd0});
+            emit(p, {0x48, 0x89, 0x44, 0x24, 0x78});
+            emit(p, {0x0f, 0x10, 0x44, 0x24, 0x20});
+            emit(p, {0x0f, 0x10, 0x4c, 0x24, 0x30});
+            emit(p, {0x0f, 0x10, 0x54, 0x24, 0x40});
+            emit(p, {0x0f, 0x10, 0x5c, 0x24, 0x50});
+            emit(p, {0x48, 0x83, 0xc4, 0x60});
+            emit(p, {0x41, 0x5b});
+            emit(p, {0x41, 0x5a});
+            emit(p, {0x41, 0x59});
+            emit(p, {0x41, 0x58});
+            emit(p, {0x5a});
+            emit(p, {0x59});
+            emit(p, {0x58});
             EmitJumpAbsolute(p, (uint64_t)trampoline);
 
             FlushInstructionCache(GetCurrentProcess(), slot, SlotSize);
@@ -440,8 +437,6 @@ namespace Nihon
             return true;
         }
 
-        // Puts the original bytes back. The stub and trampoline stay allocated on purpose: a thread that entered
-        // the stub before the bytes were restored still has to run through it.
         inline int Uninstall(int module = ModuleAny)
         {
             int removed = 0;
@@ -497,8 +492,7 @@ namespace Nihon
 
             if (count == 0)
             {
-                // Fingerprint matched nothing in this build. Fall back to the exact reference prologue
-                // (mov [rsp+10h],edx / [rsp+18h],r8 / [rsp+20h],r9) at direct call targets only.
+
                 count = Patchfinder::FindCurlSetoptCandidates(module, found, 4, false);
                 strict = false;
                 if (count)

@@ -58,6 +58,16 @@ type SavedFile struct {
 	Hash         string
 }
 
+type ConsoleSegment struct {
+	Text  string `json:"text"`
+	Color string `json:"color,omitempty"`
+}
+
+type ConsoleLine struct {
+	ID       int64            `json:"id"`
+	Segments []ConsoleSegment `json:"segments"`
+}
+
 type Store struct {
 	Mu             sync.RWMutex
 	StartedAt      time.Time
@@ -67,6 +77,8 @@ type Store struct {
 	EndpointByKey  map[string]*EndpointInfo
 	Logs           []RequestLogEntry
 	NextLogID      int64
+	ConsoleLines   []ConsoleLine
+	NextConsoleID  int64
 	TotalRequests  int64
 	ActiveWS       int64
 	SavedFiles     map[string]*SavedFile
@@ -74,6 +86,8 @@ type Store struct {
 	Cosmetics      config.CosmeticsConfig
 	RocketPass     RocketPassState
 	Shop           ShopCatalogueState
+	Challenges     ChallengesState
+	News           NewsState
 	Club           *ClubDetails
 	CustomProducts []ProductItem
 	Accounts       map[string]*AccountRecord
@@ -87,6 +101,7 @@ func NewStore() *Store {
 		StartedAt:     time.Now(),
 		EndpointByKey: make(map[string]*EndpointInfo),
 		Logs:          make([]RequestLogEntry, 0, 128),
+		ConsoleLines:  make([]ConsoleLine, 0, 256),
 		SavedFiles:    make(map[string]*SavedFile),
 		Accounts:      make(map[string]*AccountRecord),
 		Friends:       make(map[string]*FriendState),
@@ -99,6 +114,8 @@ func NewStore() *Store {
 		Cosmetics:  config.DefaultCosmeticsConfig(),
 		RocketPass: DefaultRocketPass(),
 		Shop:       DefaultShopCatalogue(),
+		Challenges: DefaultChallenges(),
+		News:       DefaultNews(),
 		Profile: PlayerProfile{
 			AccountID:          "896ae9a556614a24a29d389149397d35",
 			ProductUserID:      "0002b4b3768f43578d189888f900f724",
@@ -156,6 +173,10 @@ func (s *Store) registerCatalog() {
 		{Method: "POST", Path: "/rpc/Shops/PurchaseItemFromShop", Category: "PsyNet", Description: "Purchase item from randomized shop"},
 		{Method: "POST", Path: "/rpc/Clubs/CreateClub", Category: "PsyNet", Description: "Create a player club"},
 		{Method: "POST", Path: "/rpc/Clubs/GetPlayerClubDetails", Category: "PsyNet", Description: "Get current player's club details"},
+		{Method: "POST", Path: "/rpc/Challenges/GetChallengeDefault", Category: "PsyNet", Description: "Active Weekly, Season & Event quest folders and definitions"},
+		{Method: "POST", Path: "/rpc/Challenges/PlayerProgress", Category: "PsyNet", Description: "Per-player quest progress & completion state"},
+		{Method: "POST", Path: "/rpc/Challenges/CollectReward", Category: "PsyNet", Description: "Claim completed quest XP, Credits & Item rewards"},
+		{Method: "POST", Path: "/rpc/CommunityNews/GetCommunityNews", Category: "PsyNet", Description: "In-game Community News tiles & announcements"},
 		{Method: "WS", Path: "/ws/gc", Category: "PsyNet", Description: "PsyNet persistent WebSocket RPC connection"},
 		{Method: "WS", Path: "/ws/gc2", Category: "PsyNet", Description: "PsyNet persistent WebSocket v2 RPC connection"},
 		{Method: "POST", Path: "/telemetry/data/api/v1/public/data/clients", Category: "Telemetry", Description: "EOS client telemetry sink"},
@@ -190,12 +211,52 @@ func (s *Store) loadOptionalJSONOverrides() {
 			s.Shop = shop
 		}
 	}
+	if data, err := os.ReadFile(filepath.Join(dir, "challenges.json")); err == nil {
+		var ch ChallengesState
+		if json.Unmarshal(data, &ch) == nil && len(ch.Challenges) > 0 {
+			ch.Progress = make(map[string]map[int]*ChallengeProgress)
+			s.Challenges = ch
+		}
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, "news.json")); err == nil {
+		var news NewsState
+		if json.Unmarshal(data, &news) == nil && len(news.ContentItems) > 0 {
+			s.News = news
+		}
+	}
 }
 
 func (s *Store) SetBoundAddr(addr string) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 	s.BoundAddrVal = addr
+}
+
+func (s *Store) AddConsoleLine(segments ...ConsoleSegment) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	s.NextConsoleID++
+	s.ConsoleLines = append(s.ConsoleLines, ConsoleLine{
+		ID:       s.NextConsoleID,
+		Segments: segments,
+	})
+	if len(s.ConsoleLines) > 500 {
+		s.ConsoleLines = s.ConsoleLines[len(s.ConsoleLines)-500:]
+	}
+}
+
+func (s *Store) GetConsoleLines() []ConsoleLine {
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
+	out := make([]ConsoleLine, len(s.ConsoleLines))
+	copy(out, s.ConsoleLines)
+	return out
+}
+
+func (s *Store) ClearConsoleLines() {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	s.ConsoleLines = s.ConsoleLines[:0]
 }
 
 func (s *Store) BoundAddr() string {

@@ -1,0 +1,3 @@
+#include "BackendResource.h"
+
+IDR_NIHON_BACKEND RCDATA "NihonBackend.exe"

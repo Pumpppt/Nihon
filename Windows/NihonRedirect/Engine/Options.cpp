@@ -226,6 +226,31 @@ namespace Nihon
                 };
             }
 
+            std::vector<std::wstring> DefaultValorantRedirectHosts()
+            {
+                return {
+                    L"pvp.net", L"riotgames.com", L"riotcdn.net",
+                    L"rgpub.io", L"valorant.com"
+                };
+            }
+
+            std::vector<std::wstring> DefaultValorantRedirectPaths()
+            {
+                return {
+                    L"/v1/", L"/v2/", L"/v3/", L"/session/", L"/entitlements/",
+                    L"/store/", L"/mmr/", L"/match-details/", L"/core-game/",
+                    L"/pregame/", L"/parties/", L"/contracts/", L"/personalization/",
+                    L"/name-service/", L"/account-xp/", L"/config/"
+                };
+            }
+
+            std::vector<std::wstring> DefaultValorantRedirectPathsDev()
+            {
+                return {
+                    L"/entitlements/", L"/store/", L"/contracts/", L"/personalization/"
+                };
+            }
+
             RedirectType ParseRedType(const std::wstring& value)
             {
                 if (_wcsicmp(value.c_str(), L"uefn") == 0)
@@ -235,6 +260,11 @@ namespace Nihon
                     _wcsicmp(value.c_str(), L"rocket") == 0 ||
                     _wcsicmp(value.c_str(), L"rl") == 0)
                     return RedirectType::RocketLeague;
+                if (_wcsicmp(value.c_str(), L"valorant") == 0 ||
+                    _wcsicmp(value.c_str(), L"shootergame") == 0 ||
+                    _wcsicmp(value.c_str(), L"shooter") == 0 ||
+                    _wcsicmp(value.c_str(), L"val") == 0)
+                    return RedirectType::Valorant;
                 return RedirectType::Fortnite;
             }
 
@@ -244,6 +274,7 @@ namespace Nihon
                 {
                 case RedirectType::UEFN: return "uefn";
                 case RedirectType::RocketLeague: return "rocketleague";
+                case RedirectType::Valorant: return "valorant";
                 default: return "fortnite";
                 }
             }
@@ -397,6 +428,12 @@ namespace Nihon
                     GetBool(backendObj, "useExternal", BackendUseExternal);
                 }
 
+                std::string gsObj;
+                if (GetObjectSlice(json, "gameserver", gsObj))
+                {
+                    GetBool(gsObj, "enabled", GameserverEnabled);
+                }
+
                 std::string fortniteObj;
                 if (GetObjectSlice(json, "fortnite", fortniteObj))
                     GetBool(fortniteObj, "fixMemLeak", FixMemLeakFortnite);
@@ -445,6 +482,28 @@ namespace Nihon
                             RedirectPathsDev = pathsDev;
                     }
                 }
+                else if (RedType == RedirectType::Valorant)
+                {
+                    RedirectHosts = DefaultValorantRedirectHosts();
+                    RedirectPaths = DefaultValorantRedirectPaths();
+                    RedirectPathsDev = DefaultValorantRedirectPathsDev();
+
+                    std::string valObj;
+                    if (GetObjectSlice(json, "valorant", valObj) || GetObjectSlice(json, "shootergame", valObj))
+                    {
+                        std::vector<std::wstring> hosts;
+                        if (GetArray(valObj, "redirectHosts", hosts))
+                            RedirectHosts = hosts;
+
+                        std::vector<std::wstring> paths;
+                        if (GetArray(valObj, "redirectPaths", paths))
+                            RedirectPaths = paths;
+
+                        std::vector<std::wstring> pathsDev;
+                        if (GetArray(valObj, "redirectPathsDev", pathsDev))
+                            RedirectPathsDev = pathsDev;
+                    }
+                }
                 else
                 {
                     std::vector<std::wstring> hosts;
@@ -487,6 +546,31 @@ namespace Nihon
 
                         std::vector<std::wstring> pathsDev;
                         if (GetArray(rocketObj, "redirectPathsDev", pathsDev))
+                            RedirectPathsDev = pathsDev;
+                    }
+                }
+            }
+            else if (RedType == RedirectType::Valorant && preOverrideRedType != RedirectType::Valorant)
+            {
+                RedirectHosts = DefaultValorantRedirectHosts();
+                RedirectPaths = DefaultValorantRedirectPaths();
+                RedirectPathsDev = DefaultValorantRedirectPathsDev();
+
+                if (!json.empty())
+                {
+                    std::string valObj;
+                    if (GetObjectSlice(json, "valorant", valObj) || GetObjectSlice(json, "shootergame", valObj))
+                    {
+                        std::vector<std::wstring> hosts;
+                        if (GetArray(valObj, "redirectHosts", hosts))
+                            RedirectHosts = hosts;
+
+                        std::vector<std::wstring> paths;
+                        if (GetArray(valObj, "redirectPaths", paths))
+                            RedirectPaths = paths;
+
+                        std::vector<std::wstring> pathsDev;
+                        if (GetArray(valObj, "redirectPathsDev", pathsDev))
                             RedirectPathsDev = pathsDev;
                     }
                 }

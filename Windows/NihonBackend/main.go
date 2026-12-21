@@ -22,6 +22,7 @@ import (
 	rocketleague "nihon/backend/RocketLeague"
 	rlprofile "nihon/backend/RocketLeague/profile"
 	rlresp "nihon/backend/RocketLeague/responses"
+	valorant "nihon/backend/Valorant"
 )
 
 //go:embed assets/dashboard.html
@@ -35,6 +36,9 @@ var fortniteIconPNG []byte
 
 //go:embed assets/rocketleague.png
 var rocketLeagueIconPNG []byte
+
+//go:embed assets/nihon_image.png
+var nihonNewsPNG []byte
 
 const (
 	ansiReset  = "\x1b[0m"
@@ -51,6 +55,7 @@ var (
 	server          *http.Server
 	rl              = rocketleague.NewBackend()
 	fn              = fortnite.NewBackend()
+	val             = valorant.NewBackend()
 	loggedClientsMu sync.Mutex
 	loggedClients   = map[string]bool{}
 )
@@ -91,12 +96,19 @@ func detectGameFromRequest(r *http.Request) string {
 
 func logRequestLine(url string, status int, found bool) {
 	color := ansiPink
+	hex := "pink"
 	if !found || status == http.StatusNotFound {
 		color = ansiYellow
+		hex = "yellow"
 	} else if status >= 400 {
 		color = ansiRed
+		hex = "red"
 	}
 	fmt.Printf("[Log] %s%s%s\n", color, url, ansiReset)
+	rl.Store.AddConsoleLine(
+		rlprofile.ConsoleSegment{Text: "[Log] "},
+		rlprofile.ConsoleSegment{Text: url, Color: hex},
+	)
 }
 
 func logClientConnected(playerName, game string) {
@@ -112,6 +124,10 @@ func logClientConnected(playerName, game string) {
 		return
 	}
 	fmt.Printf("%s[CLIENT]%s A client connected as '%s' on %s\n", ansiViolet, ansiReset, playerName, game)
+	rl.Store.AddConsoleLine(
+		rlprofile.ConsoleSegment{Text: "[CLIENT]", Color: "violet"},
+		rlprofile.ConsoleSegment{Text: fmt.Sprintf(" A client connected as '%s' on %s", playerName, game)},
+	)
 }
 
 type responseRecorder struct {
@@ -173,6 +189,15 @@ func buildEndpointsList() []dashboardEndpoint {
 		Game:        "fortnite",
 		Description: "Fortnite backend route placeholder",
 	})
+	for _, ep := range valorant.EndpointsCatalog() {
+		out = append(out, dashboardEndpoint{
+			Method:      ep.Method,
+			Path:        ep.Path,
+			Service:     ep.Service,
+			Game:        "valorant",
+			Description: ep.Description,
+		})
+	}
 	return out
 }
 
@@ -213,12 +238,28 @@ func buildHandler() http.Handler {
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(rocketLeagueIconPNG)
 			return
+		case "/__nihon/nihon_image.png", "/SpecialEvent/Images/Nihon/nihon_image.png":
+			w.Header().Set("Content-Type", "image/png")
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(nihonNewsPNG)
+			logRequestLine(r.URL.RequestURI(), http.StatusOK, true)
+			return
 		case "/__nihon/endpoints":
 			rlresp.WriteJSON(w, http.StatusOK, buildEndpointsList())
 			return
 		case "/__nihon/status", "/api/dashboard/state":
 			rlresp.WriteJSON(w, http.StatusOK, s.Snapshot())
 			return
+		case "/__nihon/console":
+			rlresp.WriteJSON(w, http.StatusOK, s.GetConsoleLines())
+			return
+		case "/__nihon/console/clear":
+			if r.Method == http.MethodPost {
+				s.ClearConsoleLines()
+				rlresp.WriteJSON(w, http.StatusOK, map[string]any{"cleared": true})
+				return
+			}
 		case "/api/dashboard/clear":
 			if r.Method == http.MethodPost {
 				s.ClearLogs()
@@ -318,6 +359,9 @@ func routeRequest(w http.ResponseWriter, r *http.Request) (catalogKey, category 
 	if key, cat, ok := fn.RouteHTTP(w, r); ok {
 		return key, cat
 	}
+	if key, cat, ok := val.RouteHTTP(w, r); ok {
+		return key, cat
+	}
 	if key, cat, ok := rl.RouteHTTP(w, r); ok {
 		return key, cat
 	}
@@ -385,6 +429,7 @@ func main() {
 	enableWindowsANSI()
 
 	port := flag.Int("port", 5595, "port to bind on 127.0.0.1")
+	valPort := flag.Int("val-port", 8888, "port to bind VALORANT Riot Client remoting HTTPS/WSS on 127.0.0.1")
 	displayName := flag.String("name", "", "override default local player display name")
 	flag.Parse()
 
@@ -400,9 +445,30 @@ func main() {
 		os.Exit(1)
 	}
 
+	valBound, valErr := val.StartRemotingServer(*valPort, logRequestLine)
+
 	fmt.Printf("%s[LIVE]%s Nihon is up on %d!\n", ansiGreen, ansiReset, bound)
+	rl.Store.AddConsoleLine(
+		rlprofile.ConsoleSegment{Text: "[LIVE]", Color: "green"},
+		rlprofile.ConsoleSegment{Text: fmt.Sprintf(" Nihon is up on %d!", bound)},
+	)
 	fmt.Printf("%s[DASHBOARD]%s Nihon dashboard on %d.\n", ansiPink, ansiReset, bound)
-	fmt.Printf("%s[INFO]%s The backend support both Fortnite and Rocket League at same time.\n", ansiCyan, ansiReset)
+	rl.Store.AddConsoleLine(
+		rlprofile.ConsoleSegment{Text: "[DASHBOARD]", Color: "pink"},
+		rlprofile.ConsoleSegment{Text: fmt.Sprintf(" Nihon dashboard on %d.", bound)},
+	)
+	if valErr == nil {
+		fmt.Printf("%s[VALORANT]%s Riot Client remoting (HTTPS/WSS) on %d.\n", ansiViolet, ansiReset, valBound)
+		rl.Store.AddConsoleLine(
+			rlprofile.ConsoleSegment{Text: "[VALORANT]", Color: "violet"},
+			rlprofile.ConsoleSegment{Text: fmt.Sprintf(" Riot Client remoting (HTTPS/WSS) on %d.", valBound)},
+		)
+	}
+	fmt.Printf("%s[INFO]%s The backend supports Fortnite, Rocket League, and Valorant at the same time.\n", ansiCyan, ansiReset)
+	rl.Store.AddConsoleLine(
+		rlprofile.ConsoleSegment{Text: "[INFO]", Color: "cyan"},
+		rlprofile.ConsoleSegment{Text: " The backend supports Fortnite, Rocket League, and Valorant at the same time."},
+	)
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)

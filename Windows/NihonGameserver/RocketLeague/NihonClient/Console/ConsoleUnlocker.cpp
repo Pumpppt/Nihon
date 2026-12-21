@@ -15,7 +15,9 @@ void ConsoleUnlocker::Start(HMODULE selfModule) {
     s_SelfModule = selfModule;
     ConsoleOverlay::Init();
     s_Thread = CreateThread(nullptr, 0, &ConsoleUnlocker::WorkerThread, nullptr, 0, nullptr);
-    s_StdinThread = CreateThread(nullptr, 0, &ConsoleUnlocker::StdinThread, nullptr, 0, nullptr);
+    if (GetConsoleWindow() != nullptr) {
+        s_StdinThread = CreateThread(nullptr, 0, &ConsoleUnlocker::StdinThread, nullptr, 0, nullptr);
+    }
 }
 
 void ConsoleUnlocker::Stop() {

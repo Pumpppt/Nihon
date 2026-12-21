@@ -9,7 +9,7 @@ namespace Nihon
     {
         namespace
         {
-            // Written once by Prepare() before any hook exists, read only afterwards.
+
             std::wstring g_base;
             std::string g_baseNarrow;
             std::wstring g_backendHost;
@@ -33,7 +33,6 @@ namespace Nihon
                 return true;
             }
 
-            // `domain` already lower case without a leading dot.
             bool HostMatches(std::wstring_view host, const std::wstring& domain)
             {
                 if (domain.empty() || domain.size() > host.size())
@@ -105,7 +104,6 @@ namespace Nihon
             if (at != std::wstring_view::npos)
                 authority.remove_prefix(at + 1);
 
-            // [v6]:port keeps the brackets, host:port loses the port
             size_t colon = authority.rfind(L':');
             size_t bracket = authority.rfind(L']');
             if (colon != std::wstring_view::npos && (bracket == std::wstring_view::npos || colon > bracket))
@@ -156,7 +154,6 @@ namespace Nihon
             if (!g_prepared)
                 return false;
 
-            // already talking to the backend (retries, redirects the engine followed itself)
             if (!g_backendHost.empty() && EqualsCaseless(host, g_backendHost))
                 return false;
 

@@ -1,6 +1,13 @@
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include "BackendLoader.h"
 #include "Logger.h"
+#include "Options.h"
+#include "../EmbeddedBackend/BackendResource.h"
+#include <cstdio>
 #include <string>
+
+#pragma comment(lib, "ws2_32.lib")
 
 namespace Nihon
 {
@@ -8,61 +15,142 @@ namespace Nihon
     {
         namespace
         {
-            using StartFn = int(__cdecl*)(int);
-            using StopFn = int(__cdecl*)();
+            HANDLE g_job = nullptr;
+            HANDLE g_process = nullptr;
 
-            HMODULE g_backend = nullptr;
-            StopFn g_stop = nullptr;
-
-            std::wstring SiblingPath(HMODULE self, const wchar_t* fileName)
+            bool IsLocalPortOpen(int port)
             {
-                wchar_t buffer[MAX_PATH]{};
-                DWORD length = GetModuleFileNameW(self, buffer, MAX_PATH);
-                if (length == 0 || length >= MAX_PATH)
+                WSADATA wsa{};
+                const bool init = (WSAStartup(MAKEWORD(2, 2), &wsa) == 0);
+                SOCKET s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+                bool open = false;
+                if (s != INVALID_SOCKET)
+                {
+                    sockaddr_in addr{};
+                    addr.sin_family = AF_INET;
+                    addr.sin_port = htons(static_cast<u_short>(port));
+                    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+                    if (connect(s, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) == 0)
+                        open = true;
+                    closesocket(s);
+                }
+                if (init)
+                    WSACleanup();
+                return open;
+            }
+
+            std::wstring ExtractEmbeddedBackend(HMODULE self, int port)
+            {
+                HRSRC res = FindResourceW(self, MAKEINTRESOURCEW(IDR_NIHON_BACKEND), RT_RCDATA);
+                if (!res)
                     return L"";
-                std::wstring path(buffer, length);
-                size_t slash = path.find_last_of(L"\\/");
-                return (slash == std::wstring::npos ? L"" : path.substr(0, slash + 1)) + fileName;
+
+                HGLOBAL loaded = LoadResource(self, res);
+                if (!loaded)
+                    return L"";
+
+                const void* data = LockResource(loaded);
+                const DWORD size = SizeofResource(self, res);
+                if (!data || size == 0)
+                    return L"";
+
+                wchar_t tempDir[MAX_PATH]{};
+                DWORD len = GetTempPathW(MAX_PATH, tempDir);
+                if (len == 0 || len >= MAX_PATH)
+                    return L"";
+
+                wchar_t outPath[MAX_PATH]{};
+                swprintf_s(outPath, L"%lsNihonBackend_%d.exe", tempDir, port);
+
+                HANDLE hFile = CreateFileW(outPath, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                if (hFile == INVALID_HANDLE_VALUE)
+                {
+                    swprintf_s(outPath, L"%lsNihonBackend_%d_%lu.exe", tempDir, port, GetCurrentProcessId());
+                    hFile = CreateFileW(outPath, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (hFile == INVALID_HANDLE_VALUE)
+                        return L"";
+                }
+
+                DWORD written = 0;
+                WriteFile(hFile, data, size, &written, nullptr);
+                CloseHandle(hFile);
+                return (written == size) ? std::wstring(outPath) : L"";
             }
         }
 
         int Start(HMODULE self, int requestedPort)
         {
-            std::wstring path = SiblingPath(self, L"NihonBackend.dll");
-            if (path.empty())
-                return -2;
+            if (requestedPort <= 0)
+                requestedPort = 5595;
 
-            g_backend = LoadLibraryW(path.c_str());
-            if (!g_backend)
+            if (IsLocalPortOpen(requestedPort))
             {
-                Logger::Warn("backend", "nihonbackend.dll not found next to module, skipping");
+                Logger::Info("backend", "backend already listening on port %d, reusing", requestedPort);
+                return requestedPort;
+            }
+
+            std::wstring exePath = ExtractEmbeddedBackend(self, requestedPort);
+            if (exePath.empty())
+            {
+                Logger::Error("backend", "embedded backend resource not found in module");
+                return -2;
+            }
+
+            g_job = CreateJobObjectW(nullptr, nullptr);
+            if (g_job)
+            {
+                JOBOBJECT_EXTENDED_LIMIT_INFORMATION info{};
+                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+                SetInformationJobObject(g_job, JobObjectExtendedLimitInformation, &info, sizeof(info));
+            }
+
+            wchar_t cmdLine[512]{};
+            swprintf_s(cmdLine, L"\"%ls\" -port %d", exePath.c_str(), requestedPort);
+
+            STARTUPINFOW si{};
+            si.cb = sizeof(si);
+            PROCESS_INFORMATION pi{};
+            DWORD flags = Options::Console ? CREATE_NEW_CONSOLE : CREATE_NO_WINDOW;
+
+            if (!CreateProcessW(exePath.c_str(), cmdLine, nullptr, nullptr, FALSE, flags, nullptr, nullptr, &si, &pi))
+            {
+                Logger::Error("backend", "failed to launch embedded backend (err=%lu)", GetLastError());
+                if (g_job) { CloseHandle(g_job); g_job = nullptr; }
                 return -3;
             }
 
-            auto start = reinterpret_cast<StartFn>(GetProcAddress(g_backend, "NihonBackendStart"));
-            g_stop = reinterpret_cast<StopFn>(GetProcAddress(g_backend, "NihonBackendStop"));
-            if (!start || !g_stop)
+            if (g_job)
+                AssignProcessToJobObject(g_job, pi.hProcess);
+
+            CloseHandle(pi.hThread);
+            g_process = pi.hProcess;
+
+            for (int i = 0; i < 30; ++i)
             {
-                FreeLibrary(g_backend);
-                g_backend = nullptr;
-                Logger::Error("backend", "nihonbackend.dll missing expected exports");
-                return -4;
+                if (IsLocalPortOpen(requestedPort))
+                {
+                    Logger::Info("backend", "embedded backend listening on port %d", requestedPort);
+                    return requestedPort;
+                }
+                Sleep(100);
             }
 
-            int bound = start(requestedPort);
-            if (bound > 0)
-                Logger::Info("backend", "nihonbackend listening on port %d", bound);
-            else
-                Logger::Error("backend", "nihonbackend failed to start");
-
-            return bound;
+            Logger::Warn("backend", "embedded backend started on port %d (health wait timed out)", requestedPort);
+            return requestedPort;
         }
 
         void Stop()
         {
-            if (g_stop)
-                g_stop();
-            g_stop = nullptr;
+            if (g_job)
+            {
+                CloseHandle(g_job);
+                g_job = nullptr;
+            }
+            if (g_process)
+            {
+                CloseHandle(g_process);
+                g_process = nullptr;
+            }
         }
     }
 }

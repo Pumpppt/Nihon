@@ -233,6 +233,10 @@ func HandlePsyNetWebSocket(s *profile.Store, dispatch RPCDispatcher, w http.Resp
 			logPath := r.URL.Path
 			if svc != "" {
 				logPath = r.URL.Path + " [" + svc + "]"
+				fmt.Printf("[RPC] %s\n", svc)
+				s.AddConsoleLine(
+					profile.ConsoleSegment{Text: "[RPC] " + svc},
+				)
 			}
 			s.RecordHit("WS "+wsCatalogPath(r.URL.Path), "PsyNet", "WS", logPath, "", http.StatusOK, 0, payload, resp)
 			if len(resp) > 0 {

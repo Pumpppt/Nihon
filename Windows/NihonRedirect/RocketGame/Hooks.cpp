@@ -7,6 +7,7 @@
 #include "../Engine/Logger.h"
 #include "../Engine/Redirection.h"
 #include "../Engine/Dumper.h"
+#include "../Engine/GameserverBridge.h"
 #include "../Engine/Stage.h"
 #include <iterator>
 
@@ -16,13 +17,11 @@ namespace Nihon
     {
         namespace
         {
-            // UE3 UHttpRequestCurl::ProcessRequest logs this when URL is empty (verified in RocketLeague.exe).
+
             const Patchfinder::StringNeedle RocketProcessRequestNeedles[] = {
                 Patchfinder::Wide(L"Must set a URL before calling ProcessRequest."),
             };
 
-            // UE3 FWebSocket::Shutdown (vtable slot +0 -> FWebSocket::Connect is at slot +3) and
-            // FWebSocket::FWebSocket (called by FSocketSubsystem::CreateWebSocket, where params[0] is bUseSSL).
             const Patchfinder::StringNeedle WebSocketShutdownNeedles[] = {
                 Patchfinder::Wide(L"FWebSocket::Shutdown this=%p WebSocketState=%d"),
             };
@@ -33,17 +32,12 @@ namespace Nihon
 
             constexpr int WebSocketConnectRelativeSlot = 3;
 
-            // EOSSDK-Win64-Shipping.dll uses UE4-style FCurlHttpRequest when symbols/strings are present.
             const Patchfinder::StringNeedle EosProcessRequestNeedles[] = {
                 Patchfinder::Wide(L"STAT_FCurlHttpRequest_ProcessRequest"),
                 Patchfinder::Wide(L"%p: request (easy handle:%p) has been added to threaded queue for processing"),
                 Patchfinder::Narrow("STAT_FCurlHttpRequest_ProcessRequest"),
             };
 
-            // Verified in RocketLeague.exe (UE3 x64):
-            //   UHttpRequestCurl::ProcessRequest -> vtable slot +0
-            //   UHttpRequestCurl::SetURL         -> vtable slot -4  (adds 0x98 to `this`, calls FString::operator=)
-            //   UHttpRequestCurl::GetURL         -> vtable slot -8  (reads FString at `this + 0x98`)
             constexpr int DefaultSetUrlRelativeSlot = -4;
             constexpr uint32_t DefaultUrlOffset = 0x98;
 
@@ -106,12 +100,10 @@ namespace Nihon
                 }
             }
 
-            // Resolves UHttpRequestCurl::SetURL from the vtable around ProcessRequest's slot.
             bool ResolveSetUrl(uint64_t processRequestVft)
             {
                 auto** vft = (void**)processRequestVft;
 
-                // 1. Check the known slot (-4) with the known URL member offset (0x98) first.
                 if (PE::IsReadable(&vft[DefaultSetUrlRelativeSlot], sizeof(void*)))
                 {
                     uint64_t candidate = (uint64_t)vft[DefaultSetUrlRelativeSlot];
@@ -125,7 +117,6 @@ namespace Nihon
                     }
                 }
 
-                // 2. Scan nearby slots [-16..-1] in case a game update shifted the vtable slightly.
                 for (int rel = -1; rel >= -16; rel--)
                 {
                     if (!PE::IsReadable(&vft[rel], sizeof(void*)))
@@ -142,7 +133,6 @@ namespace Nihon
                     }
                 }
 
-                // 3. Fallback to the known slot if executable; runtime verification will confirm it works.
                 if (PE::IsReadable(&vft[DefaultSetUrlRelativeSlot], sizeof(void*)))
                 {
                     uint64_t candidate = (uint64_t)vft[DefaultSetUrlRelativeSlot];
@@ -194,7 +184,6 @@ namespace Nihon
                 if (!raw || rawLen < 2 || rawLen > MaxUrlChars || !PE::IsReadable(raw, rawLen * sizeof(wchar_t)))
                     return;
 
-                // Length includes the null terminator in UE3 FString.
                 size_t charCount = rawLen - 1;
                 while (charCount > 0 && raw[charCount - 1] == L'\0')
                     charCount--;
@@ -229,6 +218,9 @@ namespace Nihon
                 rebuilt.Length = rebuilt.MaxSize = (uint32_t)length + 1;
 
                 Logger::UrlFound(L"rocket", raw, true, buffer);
+
+                if (parts.path.find(L"/rpc/Auth/AuthPlayer") != std::wstring_view::npos)
+                    GameserverBridge::NotifyClientLoggedIn("rocket:AuthPlayer");
 
                 SetStage("rocket:seturl");
                 g_setUrl(self, &rebuilt);
@@ -284,7 +276,6 @@ namespace Nihon
                 return Unreal::FCurlHttpRequest::ProcessRequestOG__EOS(self);
             }
 
-            // ---- WebSocket hooks (FWebSocket::Connect + FSocketSubsystem::CreateWebSocket) ----------------
             bool BackendUsesTls()
             {
                 const std::wstring& base = Redirection::BackendBase();
@@ -293,8 +284,7 @@ namespace Nihon
 
             void* CreateWebSocketHook(void* self, Unreal::FString* desc, void* params)
             {
-                // Params layout (verified in RocketLeague.exe FSocketSubsystem::CreateWebSocket):
-                //   +0x00 uint32_t bUseSSL (0 = plain FSocket, non-zero = OpenSSL FSecureSocket + cert check)
+
                 if (params && !BackendUsesTls())
                 {
                     __try
@@ -341,7 +331,6 @@ namespace Nihon
                     return false;
                 }
 
-                // Swap scheme to ws:// (or wss:// if backend is https://) while keeping the backend authority.
                 const std::wstring& base = Redirection::BackendBase();
                 size_t schemeEnd = base.find(L"://");
                 std::wstring_view authority = schemeEnd == std::wstring::npos
@@ -374,6 +363,8 @@ namespace Nihon
                 outRebuilt.Length = outRebuilt.MaxSize = (uint32_t)length + 1;
 
                 Logger::UrlFound(L"rocket-ws", raw, true, buffer);
+                if (parts.path.find(L"/ws/gc2") != std::wstring_view::npos)
+                    GameserverBridge::NotifyClientLoggedIn("rocket:ws/gc2");
                 return true;
             }
 
@@ -411,7 +402,6 @@ namespace Nihon
                 bool connectHooked = false;
                 bool createHooked = false;
 
-                // 1. FWebSocket::Connect via FWebSocket::Shutdown vtable + 3
                 uint64_t shutdownRef = Patchfinder::FindFirstStringRef(WebSocketShutdownNeedles,
                                                                        std::size(WebSocketShutdownNeedles), module);
                 if (shutdownRef)
@@ -438,7 +428,6 @@ namespace Nihon
                 if (!connectHooked)
                     Logger::Warn("rocket-ws", "fwebsocket::connect vtable hook not installed");
 
-                // 2. FSocketSubsystem::CreateWebSocket via FWebSocket::FWebSocket caller -> vtable
                 uint64_t ctorRef = Patchfinder::FindFirstStringRef(WebSocketCtorNeedles,
                                                                    std::size(WebSocketCtorNeedles), module);
                 if (ctorRef)
@@ -548,7 +537,6 @@ namespace Nihon
             if (event)
                 SetEvent(event);
 
-            // Once the vtable hook is verified on a live request, its curl stop-gap is no longer needed.
             if (g_curlInstalled)
                 CurlFallback::Uninstall(isEos ? CurlFallback::ModuleEos : CurlFallback::ModuleGame);
         }
@@ -591,12 +579,9 @@ namespace Nihon
                 return;
             }
 
-            // 1. curl_easy_setopt first: covers both RocketLeague.exe (libcurl 7.67.0) and EOSSDK-Win64-Shipping.dll
-            //    immediately so nothing leaves unredirected while the vtable hook is being resolved.
             SetStage("rocket:curl fallback");
             g_curlInstalled = CurlFallback::Install(gameModule, eosModule);
 
-            // 2. Hook UE3 UHttpRequestCurl::ProcessRequest vtable slot.
             bool gameHooked = false;
             const ULONGLONG deadline = GetTickCount64() + 4000;
             for (;;)
@@ -620,7 +605,6 @@ namespace Nihon
             if (eosHooked && g_curlInstalled)
                 CurlFallback::Uninstall(CurlFallback::ModuleEos);
 
-            // 3. Hook UE3 WebSocket creation (disable SSL for plain local backends) and Connect (redirect ws/wss URLs).
             bool wsHooked = InitializeWebSocketHooks(gameModule);
 
             if (gameHooked)

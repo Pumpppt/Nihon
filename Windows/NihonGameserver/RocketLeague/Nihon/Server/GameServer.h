@@ -66,7 +66,9 @@ private:
     static inline void* s_MatchTypeOrigPE = nullptr;
     static inline void* s_FnViewportConsoleCommand = nullptr;
     static inline void* s_GamePlayersArray = nullptr;
+    static inline int32_t s_SavedGamePlayersCount = 0;
     static inline void* s_ConfiguredGameEvent = nullptr;
+    static inline bool s_GriConfigured = false;
     static inline bool s_HostPlayerRemoved = false;
     static inline bool s_MatchAutoStarted = false;
     static inline int32_t s_PlayersArrayOff = -1;

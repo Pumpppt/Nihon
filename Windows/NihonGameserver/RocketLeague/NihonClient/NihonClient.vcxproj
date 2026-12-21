@@ -38,19 +38,25 @@
     <TargetName>NihonClient</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>
+    <PreBuildEvent>
+      <Command>if not exist "$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend" mkdir "$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend" &amp;&amp; cd /d "$(ProjectDir)..\..\..\NihonBackend" &amp;&amp; set CGO_ENABLED=0&amp;&amp; set GOOS=windows&amp;&amp; set GOARCH=amd64&amp;&amp; go build -o "$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend\NihonBackend.exe" .</Command>
+    </PreBuildEvent>
     <ClCompile>
       <WarningLevel>Level4</WarningLevel>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
-      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NIHON_CLIENT_BUILD;WIN32_LEAN_AND_MEAN;NOMINMAX;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ThreadSafeInit>false</ThreadSafeInit>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)ThirdParty\imgui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)ThirdParty\imgui;$(ProjectDir)..\..\..\NihonRedirect;$(ProjectDir)..\..\..\NihonRedirect\ThirdParty\zydis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <ClCompile>
@@ -87,7 +93,54 @@
     <ClInclude Include="ThirdParty\imgui\imstb_truetype.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="dllmain.cpp" />
+    <ClCompile Include="..\..\..\NihonRedirect\dllmain.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\CrashReporter\Private\CrashReporter.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\BackendLoader.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\GameserverBridge.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Options.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Patchfinder.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Redirection.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Dumper.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Unreal.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\pch.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\FortniteGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectFN\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\FortniteGame\UEFN\UEFN.cpp">
+      <ObjectFileName>$(IntDir)RedirectUEFN\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\RocketGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectRL\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\ShooterGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectSG\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\ThirdParty\zydis\Zydis.c">
+      <CompileAs>CompileAsC</CompileAs>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <ConformanceMode>false</ConformanceMode>
+    </ClCompile>
     <ClCompile Include="UE3\UE3Engine.cpp" />
     <ClCompile Include="Console\ConsoleUnlocker.cpp" />
     <ClCompile Include="Console\ConsoleOverlay.cpp" />
@@ -97,6 +150,9 @@
     <ClCompile Include="ThirdParty\imgui\imgui_widgets.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="ThirdParty\imgui\imgui_impl_dx11.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
     <ClCompile Include="ThirdParty\imgui\imgui_impl_win32.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\..\..\NihonRedirect\EmbeddedBackend\BackendResource.rc" />
   </ItemGroup>
   <ItemGroup>
     <None Include="NihonClient.ini" />

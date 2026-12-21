@@ -114,13 +114,6 @@ namespace Nihon
                 }
             }
 
-            // ---- open the Frontend level ----------------------------------------------------------------------
-            // Everything is found at run time, nothing comes from the config:
-            //   1. the engine string "ERROR: The map '%s' does not exist." is only used by the `open` command handler
-            //   2. walk from that function to the virtual UEngine::Exec: it is the first function (the handler, or a
-            //      caller up to 3 levels up) whose address sits in a vtable
-            //   3. GEngine is the global pointer to an object whose vtable contains that slot
-            // then Exec(GEngine, nullptr, L"open <map>", ar) is called. Exec(UWorld*, const TCHAR*, FOutputDevice&).
             using ExecFn = bool(__fastcall*)(void* engine, void* world, const wchar_t* command, void* outputDevice);
 
             constexpr size_t MaxSlots = 64;
@@ -230,7 +223,6 @@ namespace Nihon
                 return false;
             }
 
-            // Plain data only so it can own the __try. True if [vtable, slot] is one run of code pointers.
             bool SlotBelongsToVtable(uint64_t vtable, uint64_t slot)
             {
                 if (vtable > slot || slot - vtable > 0x1000 || (vtable & 7))
@@ -249,7 +241,6 @@ namespace Nihon
                 }
             }
 
-            // Global pointer -> object -> vtable that carries one of the Exec slots.
             void* ReadEngineObject(uint64_t globalAddress, const ExecTarget& target)
             {
                 __try
@@ -292,7 +283,6 @@ namespace Nihon
 
             void NoOpOutputDevice() {}
 
-            // Minimal FOutputDevice: a vtable of no-ops. Every virtual (dtor, Serialize, Flush...) just returns.
             struct FakeOutputDevice
             {
                 void** vtable;
@@ -320,7 +310,7 @@ namespace Nihon
 
             DWORD WINAPI OpenFrontendThread(LPVOID)
             {
-                // wait until the redirect did its first swap, then give the editor a moment to settle
+
                 for (int i = 0; i < 6000 && CurlFallback::RedirectedCount == 0; i++)
                     Sleep(100);
                 if (CurlFallback::RedirectedCount == 0)

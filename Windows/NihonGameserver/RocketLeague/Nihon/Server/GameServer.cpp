@@ -357,6 +357,7 @@ void GameServer::DestroyLocalPlayerOnGameThread(void* viewportObj) {
             s_GamePlayersArray = gamePlayers;
             if (gamePlayers->IsValid() && gamePlayers->Count > 0) {
                 const int32_t prevCount = gamePlayers->Count;
+                s_SavedGamePlayersCount = prevCount;
                 gamePlayers->Count = 0;
                 Logger::Info("Removed %d LocalPlayer(s) from %s::GamePlayers (+0x%X)",
                              prevCount, UE3::Engine::GetObjectName(engine).c_str(), gpOff);
@@ -397,6 +398,7 @@ void GameServer::StartMatch() {
         s_PendingStripLocalPlayer.store(true);
     }
     s_ConfiguredGameEvent = nullptr;
+    s_GriConfigured = false;
     s_HostPlayerRemoved = false;
     s_MatchAutoStarted = false;
     s_PlayersArrayOff = -1;
@@ -628,7 +630,7 @@ void GameServer::ConfigureMatchOnGameThread() {
     }
 
     const bool needAutoStart = !s_MatchAutoStarted;
-    if (s_ConfiguredGameEvent != nullptr && (!s_Settings.HeadlessHost || s_HostPlayerRemoved) && !needAutoStart) {
+    if (s_ConfiguredGameEvent != nullptr && s_GriConfigured && (!s_Settings.HeadlessHost || s_HostPlayerRemoved) && !needAutoStart) {
         return;
     }
 
@@ -636,7 +638,7 @@ void GameServer::ConfigureMatchOnGameThread() {
     if (now - s_LastScanMs < 500) return;
     s_LastScanMs = now;
 
-    if (s_ConfiguredGameEvent != nullptr && (!s_Settings.HeadlessHost || s_HostPlayerRemoved) && needAutoStart) {
+    if (s_ConfiguredGameEvent != nullptr && s_GriConfigured && (!s_Settings.HeadlessHost || s_HostPlayerRemoved) && needAutoStart) {
         auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
         if (s_PlayersArrayOff >= 0) {
             auto* players = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(
@@ -726,7 +728,16 @@ void GameServer::ConfigureMatchOnGameThread() {
 
                 const int32_t srcNameOff = UE3::Engine::FindPropertyOffset(mtCls, "MatchTypeName");
                 if (mtNameOff >= 0 && srcNameOff >= 0) {
-                    const auto nameVal = *reinterpret_cast<const UE3::FName*>(mtBytes + srcNameOff);
+                    UE3::FName nameVal = *reinterpret_cast<const UE3::FName*>(mtBytes + srcNameOff);
+                    const std::string nameStr = UE3::Engine::GetNameString(nameVal);
+                    if (nameStr.empty() || nameStr == "None") {
+                        UE3::FName fallback = UE3::Engine::FindFName(s_Settings.Ranked ? "PublicRanked" : "Public");
+                        if (fallback.Index <= 0) fallback = UE3::Engine::FindFName("Online");
+                        if (fallback.Index > 0) {
+                            nameVal = fallback;
+                            *reinterpret_cast<UE3::FName*>(mtBytes + srcNameOff) = nameVal;
+                        }
+                    }
                     *reinterpret_cast<UE3::FName*>(geBytes + mtNameOff) = nameVal;
                 }
 
@@ -734,6 +745,12 @@ void GameServer::ConfigureMatchOnGameThread() {
                 InstallGameEventHook(gameEvent);
                 if (s_Settings.StartWithOnePlayer) {
                     RegisterProcessInternalOverrides(gameEvent->Class, mtCls);
+                }
+
+                if (UE3::UFunction* fnEvtMt = UE3::Engine::FindFunction(gameEvent->Class, "EventMatchTypeSet")) {
+                    struct EvtMtParms { UE3::UObject* GameEvent; };
+                    EvtMtParms ep{ gameEvent };
+                    origPE(gameEvent, fnEvtMt, &ep, nullptr);
                 }
 
                 Logger::Info("Switched %s MatchType -> %s (real online %s match)",
@@ -750,7 +767,14 @@ void GameServer::ConfigureMatchOnGameThread() {
             *flags &= ~0x2u;
             *flags &= ~0x8u;
             *flags &= ~0x20u;
+            if (s_Settings.Ranked) {
+                *flags |= 0x80u;
+            } else {
+                *flags &= ~0x80u;
+            }
             *flags |= 0x100u;
+            *flags |= 0x200u;
+            *flags &= ~0x400u;
         }
         const int32_t cdOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "CountdownTime");
         if (cdOff >= 0) {
@@ -808,17 +832,70 @@ void GameServer::ConfigureMatchOnGameThread() {
         }
 
         if (UE3::UObject* ds = UE3::Engine::FindLiveInstanceOfClass("OnlineGameDedicatedServer_TA")) {
+            const int32_t cplOff = UE3::Engine::FindPropertyOffset(ds->Class, "CurrentPlaylistId");
+            if (cplOff >= 0) {
+                *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + cplOff) = targetPlaylistId;
+            }
+            const int32_t mutOff = UE3::Engine::FindPropertyOffset(ds->Class, "MutatorIndex");
+            if (mutOff >= 0) {
+                *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + mutOff) = 0;
+            }
             if (UE3::UFunction* fnSetPl = UE3::Engine::FindFunction(ds->Class, "SetPlaylist")) {
                 struct SetPlParms { int32_t PlaylistId; };
                 SetPlParms p{ targetPlaylistId };
                 origPE(ds, fnSetPl, &p, nullptr);
                 Logger::Info("Called OnlineGameDedicatedServer_TA::SetPlaylist(%d)", targetPlaylistId);
-            } else {
-                const int32_t cplOff = UE3::Engine::FindPropertyOffset(ds->Class, "CurrentPlaylistId");
-                if (cplOff >= 0) {
-                    *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + cplOff) = targetPlaylistId;
-                }
             }
+        }
+    }
+
+    if (!s_GriConfigured && s_ConfiguredGameEvent != nullptr) {
+        UE3::UObject* gri = UE3::Engine::FindLiveInstanceOfClass("GRI_TA");
+        if (!gri) {
+            gri = UE3::Engine::FindLiveInstanceOfClass("GRI_X");
+        }
+        if (gri && Memory::IsReadable(gri, sizeof(UE3::UObject)) && gri->Class) {
+            const int targetPlaylistId = ResolvePlaylistId(s_Settings);
+            auto* griBytes = reinterpret_cast<uint8_t*>(gri);
+
+            if (UE3::UFunction* fnSetGameData = UE3::Engine::FindFunction(gri->Class, "SetGameData")) {
+                struct SetGameDataParms {
+                    int32_t NewPlaylistID;
+                    int32_t MutatorIndex;
+                };
+                SetGameDataParms p{ targetPlaylistId, 0 };
+                origPE(gri, fnSetGameData, &p, nullptr);
+            }
+
+            const int32_t repPlOff = UE3::Engine::FindPropertyOffset(gri->Class, "ReplicatedGamePlaylist");
+            if (repPlOff >= 0) {
+                *reinterpret_cast<int32_t*>(griBytes + repPlOff) = targetPlaylistId;
+            }
+            const int32_t repMutOff = UE3::Engine::FindPropertyOffset(gri->Class, "ReplicatedGameMutatorIndex");
+            if (repMutOff >= 0) {
+                *reinterpret_cast<int32_t*>(griBytes + repMutOff) = 0;
+            }
+
+            if (UE3::UFunction* fnSetGuid = UE3::Engine::FindFunction(gri->Class, "SetMatchGUID")) {
+                wchar_t guidStr[] = L"NihonMatch";
+                struct SetGuidParms { UE3::FString Id; };
+                SetGuidParms gp{ UE3::FString(guidStr) };
+                origPE(gri, fnSetGuid, &gp, nullptr);
+            }
+
+            if (UE3::UFunction* fnHandleMt = UE3::Engine::FindFunction(gri->Class, "HandleMatchTypeSet")) {
+                struct HandleMtParms {
+                    UE3::UObject* GameEvent;
+                    uint8_t Pad[24];
+                };
+                HandleMtParms hp{};
+                hp.GameEvent = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
+                origPE(gri, fnHandleMt, &hp, nullptr);
+            }
+
+            s_GriConfigured = true;
+            Logger::Info("Synced %s -> ReplicatedGamePlaylist=%d (online match state active)",
+                         UE3::Engine::GetObjectName(gri).c_str(), targetPlaylistId);
         }
     }
 
@@ -1028,9 +1105,22 @@ void GameServer::ExecuteOnGameThread(void* viewportObj, const std::wstring& cmd)
     ConsoleCmdParms parms{};
     parms.Command = UE3::FString(copy.c_str());
 
+    // Temporarily restore GamePlayers->Count during ConsoleCommand so UGameViewportClient::ConsoleCommand
+    // has a valid Player pointer (prevents null deref at call [rax + 0x2C8]).
+    auto* gp = static_cast<UE3::TArray<UE3::UObject*>*>(s_GamePlayersArray);
+    bool restoredGp = false;
+    if (gp && gp->IsValid() && gp->Count == 0 && s_SavedGamePlayersCount > 0 && gp->Max >= s_SavedGamePlayersCount) {
+        gp->Count = s_SavedGamePlayersCount;
+        restoredGp = true;
+    }
+
     origPE(static_cast<UE3::UObject*>(viewportObj),
            static_cast<UE3::UFunction*>(s_FnViewportConsoleCommand),
            &parms, nullptr);
+
+    if (restoredGp && s_Settings.HeadlessHost) {
+        gp->Count = 0;
+    }
 
     Logger::Info("Exec: %ls", cmd.c_str());
 }

@@ -22,7 +22,6 @@ namespace Nihon
                 return nt->Signature == IMAGE_NT_SIGNATURE ? nt : nullptr;
             }
 
-            // Only plain data in here so it can own the __try block.
             bool FindSection(uint64_t module, const char* name, uint32_t* rva, uint32_t* size)
             {
                 __try
@@ -136,7 +135,6 @@ namespace Nihon
                 return 0;
             }
 
-            // Higher = more common in x64 code / strings = worse memchr anchor.
             const uint8_t* ByteCommonness()
             {
                 static uint8_t table[256];
@@ -157,8 +155,6 @@ namespace Nihon
                 return table;
             }
 
-            // Masked search. Picks the rarest literal byte as anchor, memchr's for it, verifies the rest.
-            // Calls `onHit(address)` for every match; onHit returns false to stop.
             template <typename Fn>
             bool ScanMasked(const uint8_t* base, size_t size, const uint8_t* bytes, const bool* literal, size_t length, Fn onHit)
             {
@@ -171,7 +167,6 @@ namespace Nihon
                     if (literal[i] && (anchor == length || commonness[bytes[i]] < commonness[bytes[anchor]]))
                         anchor = i;
 
-                // all wildcards: every offset matches
                 if (anchor == length)
                 {
                     for (size_t i = 0; i + length <= size; i++)
@@ -215,7 +210,6 @@ namespace Nihon
                 return true;
             }
 
-            // Decoder init is a few stores, so it lives on the stack. thread_local is avoided on purpose.
             bool Decode(uint64_t address, ZydisDecodedInstruction& insn, ZydisDecodedOperand* operands)
             {
                 ZydisDecoder decoder;
@@ -275,7 +269,6 @@ namespace Nihon
             if (bytes.empty())
                 return 0;
 
-            // vector<bool> is bit packed, expand once for the hot loop
             std::vector<uint8_t> literal(bytes.size());
             for (size_t i = 0; i < bytes.size(); i++)
                 literal[i] = enabled[i] ? 1 : 0;
@@ -322,7 +315,6 @@ namespace Nihon
                 size_t needle;
             };
 
-            // Kept free of C++ objects with destructors so it can own the __try block.
             void ScanTextForStringRefs(const uint8_t* code, size_t codeSize, uint64_t rdataLow, uint64_t rdataHigh,
                                        const StringTarget* targets, size_t targetCount, uint64_t* bestPerNeedle)
             {
@@ -337,7 +329,6 @@ namespace Nihon
                         if (!cursor)
                             break;
 
-                        // lea r64, [rip+disp32]: REX.W (0x48/0x4c) 8D /r with mod=00 rm=101
                         if ((cursor[-1] & 0xfb) == 0x48 && (cursor[1] & 0xc7) == 0x05)
                         {
                             uint64_t target = (uint64_t)(cursor + 6) + (int64_t) * (const int32_t*)(cursor + 2);
@@ -398,7 +389,6 @@ namespace Nihon
                            });
             }
 
-            // string not mapped (yet): skip the expensive .text pass entirely
             if (targetCount == 0)
                 return 0;
 
@@ -427,7 +417,7 @@ namespace Nihon
 
         namespace
         {
-            // Primary .pdata entry containing `address`, chained entries resolved. Plain data only.
+
             bool FindFunctionRange(uint64_t address, uint64_t module, uint64_t* begin, uint64_t* end)
             {
                 if (!module)
@@ -473,7 +463,6 @@ namespace Nihon
                     if (!entry)
                         return false;
 
-                    // cold/split parts chain to their parent: follow to the primary entry
                     for (int depth = 0; depth < 8; depth++)
                     {
                         auto unwind = (const uint8_t*)(module + (entry->unwind & ~1u));
@@ -633,8 +622,6 @@ namespace Nihon
             bool nullChecksHandle = false;
             bool returnsBadArgument = false;
 
-            // The CURLE_BAD_FUNCTION_ARGUMENT block is usually laid out after the first ret, so the sweep covers the
-            // whole function (bounded by .pdata) instead of stopping there.
             uint64_t begin = 0, end = 0;
             if (!FindFunctionRange(function, module, &begin, &end) || begin != function || end <= begin)
                 return false;
@@ -655,7 +642,6 @@ namespace Nihon
                      ops[1].imm.value.u == 0))
                     nullChecksHandle = true;
 
-                // CURLE_BAD_FUNCTION_ARGUMENT (MSVC also emits `lea eax, [rcx+2Bh]` after `test rcx, rcx`)
                 if ((insn.mnemonic == ZYDIS_MNEMONIC_MOV && ops[0].type == ZYDIS_OPERAND_TYPE_REGISTER &&
                      ops[1].type == ZYDIS_OPERAND_TYPE_IMMEDIATE && ops[1].imm.value.u == 43) ||
                     (insn.mnemonic == ZYDIS_MNEMONIC_LEA && ops[0].type == ZYDIS_OPERAND_TYPE_REGISTER &&
@@ -666,7 +652,6 @@ namespace Nihon
                 if (nullChecksHandle && returnsBadArgument)
                     return true;
 
-                // padding between functions
                 if (insn.mnemonic == ZYDIS_MNEMONIC_INT3)
                     break;
                 cursor += insn.length;
@@ -687,7 +672,6 @@ namespace Nihon
                 if (!Decode(cursor, insn, ops))
                     return false;
 
-                // mov [rsp+disp], reg
                 if (insn.mnemonic != ZYDIS_MNEMONIC_MOV || ops[0].type != ZYDIS_OPERAND_TYPE_MEMORY ||
                     ops[0].mem.base != ZYDIS_REGISTER_RSP || ops[0].mem.index != ZYDIS_REGISTER_NONE ||
                     ops[1].type != ZYDIS_OPERAND_TYPE_REGISTER)
@@ -722,11 +706,9 @@ namespace Nihon
                 if (!Decode(function + total, insn, ops))
                     return 0;
 
-                // RIP relative operands and relative branches change meaning once moved
                 if (insn.attributes & ZYDIS_ATTRIB_IS_RELATIVE)
                     return 0;
 
-                // control flow inside the stolen bytes would also make the split point unsafe
                 if (insn.meta.category == ZYDIS_CATEGORY_CALL || insn.meta.category == ZYDIS_CATEGORY_RET ||
                     insn.meta.category == ZYDIS_CATEGORY_COND_BR || insn.meta.category == ZYDIS_CATEGORY_UNCOND_BR ||
                     insn.mnemonic == ZYDIS_MNEMONIC_INT3)
@@ -740,8 +722,7 @@ namespace Nihon
 
         namespace
         {
-            // 89 54 24 10 (mov [rsp+10h], edx) and 4C 89 44 24 18 (mov [rsp+18h], r8) near the start. Cheap enough
-            // to run on every distinct call target before Zydis gets involved.
+
             bool QuickSpillCheck(const uint8_t* p)
             {
                 bool edx = false, r8 = false;
@@ -766,7 +747,6 @@ namespace Nihon
                 return true;
             }
 
-            // Plain data only, owns the __try. `seen` is a bitmap over .text, one bit per byte.
             void CollectCallTargets(const uint8_t* text, size_t size, uint8_t* seen, uint64_t* candidates, size_t& candidateCount,
                                     size_t candidateCapacity)
             {
@@ -834,8 +814,6 @@ namespace Nihon
                 AddUnique(out, count, capacity, function);
             }
 
-            // Nothing is calling it directly (thunked or LTCG'd call sites): look for the spill sequence itself,
-            // but only accept hits that resolve to an exact function start through .pdata.
             if (count == 0)
             {
                 static const uint8_t spill[] = {0x89, 0x54, 0x24, 0x10, 0x4c, 0x89, 0x44, 0x24, 0x18};
