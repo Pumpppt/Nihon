@@ -278,8 +278,7 @@ namespace Nihon
 
             bool BackendUsesTls()
             {
-                const std::wstring& base = Redirection::BackendBase();
-                return _wcsnicmp(base.c_str(), L"https://", 8) == 0 || _wcsnicmp(base.c_str(), L"wss://", 6) == 0;
+                return Redirection::BackendUsesTls();
             }
 
             void* CreateWebSocketHook(void* self, Unreal::FString* desc, void* params)
@@ -537,7 +536,7 @@ namespace Nihon
             if (event)
                 SetEvent(event);
 
-            if (g_curlInstalled)
+            if (g_curlInstalled && !Redirection::BackendUsesTls())
                 CurlFallback::Uninstall(isEos ? CurlFallback::ModuleEos : CurlFallback::ModuleGame);
         }
 
@@ -602,7 +601,7 @@ namespace Nihon
             if (eosModule)
                 eosHooked = InitializeEosVtable((uint64_t)eosModule);
 
-            if (eosHooked && g_curlInstalled)
+            if (eosHooked && g_curlInstalled && !Redirection::BackendUsesTls())
                 CurlFallback::Uninstall(CurlFallback::ModuleEos);
 
             bool wsHooked = InitializeWebSocketHooks(gameModule);

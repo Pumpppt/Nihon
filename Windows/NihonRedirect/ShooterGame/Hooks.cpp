@@ -6,9 +6,13 @@
 #include "../Engine/Patchfinder.h"
 #include "../Engine/Logger.h"
 #include "../Engine/Redirection.h"
+#include "../Engine/CertHooks.h"
 #include "../Engine/Stage.h"
 #include <iterator>
 #include <cstdio>
+#include <string>
+#include <unordered_map>
+#include <cstring>
 
 namespace Nihon
 {
@@ -260,6 +264,56 @@ int PatchVanguardManager(uint64_t gameBase)
     return 1;
 }
 
+static int PatchVgcCheck(uint64_t gameBase)
+{
+    auto rdata = PE::RData(gameBase);
+    if (!rdata)
+        return 0;
+
+    const wchar_t target[] = L"vgc";
+    const size_t targetBytes = sizeof(target); // includes null terminator
+    uint64_t strAddr = 0;
+
+    for (size_t off = 0; off + targetBytes <= rdata.size; off += 2)
+    {
+        if (memcmp(rdata.begin + off, target, targetBytes) == 0)
+        {
+            uint64_t cand = (uint64_t)(rdata.begin + off);
+            if (FindRipRefInText(gameBase, cand))
+            {
+                strAddr = cand;
+                break;
+            }
+        }
+    }
+
+    if (!strAddr)
+    {
+        Logger::Warn("shooter", "[VG-BYPASS] Failed to locate L\"vgc\" string in .rdata.");
+        return 0;
+    }
+
+    uint64_t ref = FindRipRefInText(gameBase, strAddr);
+    uint64_t fnVgc = ref ? Patchfinder::FindFunctionStart(ref, gameBase) : 0;
+    if (!fnVgc)
+    {
+        Logger::Warn("shooter", "[VG-BYPASS] Failed to locate vgc check function.");
+        return 0;
+    }
+
+    const uint8_t retTrue[] = { 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3 }; // mov eax, 1; ret
+    if (!WritePatchBytes((uint8_t*)fnVgc, retTrue, sizeof(retTrue)))
+    {
+        Logger::Warn("shooter", "[VG-BYPASS] Failed to patch vgc check at rva 0x%llx.",
+                     (unsigned long long)(fnVgc - gameBase));
+        return 0;
+    }
+
+    Logger::Info("shooter", "[VG-BYPASS] Patched vgc check (fn rva=0x%llx -> mov eax, 1; ret)",
+                 (unsigned long long)(fnVgc - gameBase));
+    return 1;
+}
+
 uint64_t FindProcessRequestRef(uint64_t module)
 {
 return Patchfinder::FindFirstStringRef(ShooterProcessRequestNeedles, std::size(ShooterProcessRequestNeedles), module);
@@ -425,6 +479,7 @@ for (int attempt = 0; attempt < 60; attempt++)
 HMODULE riotApi = GetModuleHandleW(L"RiotGamesApi.dll");
 if (riotApi)
 {
+CertHooks::RefreshIat();
 PatchRiotApiBoringSslVerify((uint64_t)riotApi);
 CurlFallback::HookModule((uint64_t)riotApi, CurlFallback::ModuleEos, "riotapi");
 return 0;
@@ -432,6 +487,180 @@ return 0;
 Sleep(250);
 }
 return 0;
+}
+
+using CurlWriteFn = size_t(__cdecl*)(char* ptr, size_t size, size_t nmemb, void* userdata);
+
+struct JsonCaptureSession
+{
+    void* handle = nullptr;
+    CurlWriteFn origWriteFn = nullptr;
+    void* writeData = nullptr;
+    std::string url;
+    bool shouldCapture = false;
+    HANDLE file = INVALID_HANDLE_VALUE;
+    size_t bytesWritten = 0;
+    uint32_t id = 0;
+};
+
+static CRITICAL_SECTION g_jsonLock;
+static bool g_jsonLockInit = false;
+static volatile LONG g_jsonSeq = 0;
+static std::unordered_map<void*, JsonCaptureSession*> g_jsonByHandle;
+static std::unordered_map<void*, JsonCaptureSession*> g_jsonByWriteData;
+static std::wstring g_jsonDir;
+
+static bool IsInterestingValorantEndpoint(const char* url)
+{
+    if (!url)
+        return false;
+    return strstr(url, "/store/v1/entitlements/") != nullptr ||
+           strstr(url, "/contract-definitions/") != nullptr ||
+           strstr(url, "/contracts/v1/contracts/") != nullptr;
+}
+
+static std::wstring BuildJsonLogPath(const std::string& url, uint32_t id)
+{
+    if (g_jsonDir.empty())
+    {
+        g_jsonDir = Options::Directory() + L"valorant_json\\";
+        CreateDirectoryW(g_jsonDir.c_str(), nullptr);
+    }
+
+    std::string tag = "resp";
+    const char* pathStart = strstr(url.c_str(), "://");
+    if (pathStart)
+    {
+        pathStart = strchr(pathStart + 3, '/');
+        if (pathStart)
+            tag = pathStart + 1;
+    }
+    for (char& c : tag)
+    {
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '-' || c == '_'))
+            c = '_';
+    }
+    if (tag.size() > 96)
+        tag.resize(96);
+
+    wchar_t fileName[192];
+    swprintf(fileName, 192, L"%04u_%hs.json", id, tag.c_str());
+    return g_jsonDir + fileName;
+}
+
+static JsonCaptureSession* GetOrCreateJsonSession(void* handle)
+{
+    auto it = g_jsonByHandle.find(handle);
+    if (it != g_jsonByHandle.end())
+        return it->second;
+    auto* sess = new JsonCaptureSession();
+    sess->handle = handle;
+    g_jsonByHandle[handle] = sess;
+    return sess;
+}
+
+static void CloseJsonSessionFile(JsonCaptureSession* sess)
+{
+    if (sess->file != INVALID_HANDLE_VALUE)
+    {
+        CloseHandle(sess->file);
+        sess->file = INVALID_HANDLE_VALUE;
+    }
+}
+
+static size_t __cdecl ValorantJsonWriteCallback(char* ptr, size_t size, size_t nmemb, void* userdata)
+{
+    CurlWriteFn orig = nullptr;
+    HANDLE fileToWrite = INVALID_HANDLE_VALUE;
+    size_t total = size * nmemb;
+
+    if (g_jsonLockInit && total > 0 && ptr)
+    {
+        EnterCriticalSection(&g_jsonLock);
+        auto it = g_jsonByWriteData.find(userdata);
+        if (it != g_jsonByWriteData.end() && it->second)
+        {
+            JsonCaptureSession* sess = it->second;
+            orig = sess->origWriteFn;
+            if (sess->shouldCapture && sess->bytesWritten < (2 * 1024 * 1024))
+            {
+                if (sess->file == INVALID_HANDLE_VALUE)
+                {
+                    sess->id = (uint32_t)InterlockedIncrement(&g_jsonSeq);
+                    std::wstring path = BuildJsonLogPath(sess->url, sess->id);
+                    sess->file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+                                             CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (sess->file != INVALID_HANDLE_VALUE)
+                    {
+                        Logger::Info("shooter-json", "[#%u] capturing %s -> %ls",
+                                     sess->id, sess->url.c_str(), path.c_str());
+                    }
+                }
+                if (sess->file != INVALID_HANDLE_VALUE)
+                {
+                    size_t remaining = (2 * 1024 * 1024) - sess->bytesWritten;
+                    size_t toWrite = total < remaining ? total : remaining;
+                    DWORD written = 0;
+                    WriteFile(sess->file, ptr, (DWORD)toWrite, &written, nullptr);
+                    sess->bytesWritten += written;
+                }
+            }
+        }
+        LeaveCriticalSection(&g_jsonLock);
+    }
+    else if (g_jsonLockInit)
+    {
+        EnterCriticalSection(&g_jsonLock);
+        auto it = g_jsonByWriteData.find(userdata);
+        if (it != g_jsonByWriteData.end() && it->second)
+            orig = it->second->origWriteFn;
+        LeaveCriticalSection(&g_jsonLock);
+    }
+
+    (void)fileToWrite;
+    return orig ? orig(ptr, size, nmemb, userdata) : total;
+}
+
+static void* ValorantSetoptObserverImpl(void* handle, uint32_t option, void* value)
+{
+    if (!g_jsonLockInit || !handle)
+        return value;
+
+    EnterCriticalSection(&g_jsonLock);
+    JsonCaptureSession* sess = GetOrCreateJsonSession(handle);
+
+    if (option == CurlFallback::CURLOPT_URL_VAL && value)
+    {
+        CloseJsonSessionFile(sess);
+        sess->url = (const char*)value;
+        sess->shouldCapture = IsInterestingValorantEndpoint(sess->url.c_str());
+        sess->bytesWritten = 0;
+        LeaveCriticalSection(&g_jsonLock);
+        return value;
+    }
+
+    if (option == CurlFallback::CURLOPT_WRITEDATA_VAL)
+    {
+        if (sess->writeData && g_jsonByWriteData[sess->writeData] == sess)
+            g_jsonByWriteData.erase(sess->writeData);
+        sess->writeData = value;
+        if (value)
+            g_jsonByWriteData[value] = sess;
+        LeaveCriticalSection(&g_jsonLock);
+        return value;
+    }
+
+    if (option == CurlFallback::CURLOPT_WRITEFUNCTION_VAL && value)
+    {
+        if (value != (void*)&ValorantJsonWriteCallback)
+            sess->origWriteFn = (CurlWriteFn)value;
+        LeaveCriticalSection(&g_jsonLock);
+        return (void*)&ValorantJsonWriteCallback;
+    }
+
+    LeaveCriticalSection(&g_jsonLock);
+    return value;
 }
 }
 
@@ -446,12 +675,17 @@ void Init()
 {
 SetStage("shooter:init");
 Logger::Info("shooter", "valorant (ue4/ue5) redirect engine starting");
+InitializeCriticalSection(&g_jsonLock);
+g_jsonLockInit = true;
+CurlFallback::ValorantSetoptObserver = &ValorantSetoptObserverImpl;
 g_verified[0] = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 g_verified[1] = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 
 uint64_t gameBase = (uint64_t)GetModuleHandleW(nullptr);
 
 PatchVanguardManager(gameBase);
+PatchVgcCheck(gameBase);
+PatchRiotApiBoringSslVerify(gameBase);
 
 HMODULE riotApi = GetModuleHandleW(L"RiotGamesApi.dll");
 int hookedGame = CurlFallback::HookModule(gameBase, CurlFallback::ModuleGame, "shootergame");

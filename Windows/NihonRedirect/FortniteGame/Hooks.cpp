@@ -328,14 +328,15 @@ namespace Nihon
                     eosHooked = InitializeForModule((uint64_t)eosModule, (void*)ProcessRequestHookEos,
                                                     (void**)&Unreal::FCurlHttpRequest::ProcessRequestOG__EOS, true, nullptr);
 
-                if (curlInstalled)
+                if (curlInstalled && !Redirection::BackendUsesTls())
                 {
                     CurlFallback::Uninstall(CurlFallback::ModuleGame);
                     if (eosHooked)
                         CurlFallback::Uninstall(CurlFallback::ModuleEos);
                 }
 
-                Logger::Info("hooks", "fortnite redirect engine ready, processrequest hooked, curl hooks removed");
+                Logger::Info("hooks", "fortnite redirect engine ready, processrequest hooked, %s",
+                             Redirection::BackendUsesTls() ? "curl ssl hooks kept active for tls" : "curl hooks removed");
                 SetStage("hooks:ready");
                 return;
             }

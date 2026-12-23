@@ -80,6 +80,7 @@
     <ClInclude Include="Engine\Options.h" />
     <ClInclude Include="Engine\Patchfinder.h" />
     <ClInclude Include="Engine\Redirection.h" />
+    <ClInclude Include="Engine\CertHooks.h" />
     <ClInclude Include="Engine\Dumper.h" />
     <ClInclude Include="Engine\Unreal.h" />
     <ClInclude Include="Engine\BackendLoader.h" />
@@ -120,6 +121,7 @@
     <ClCompile Include="Engine\Options.cpp" />
     <ClCompile Include="Engine\Patchfinder.cpp" />
     <ClCompile Include="Engine\Redirection.cpp" />
+    <ClCompile Include="Engine\CertHooks.cpp" />
     <ClCompile Include="Engine\Dumper.cpp" />
     <ClCompile Include="Engine\Unreal.cpp" />
     <ClCompile Include="Engine\pch.cpp" />

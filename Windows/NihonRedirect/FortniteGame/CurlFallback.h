@@ -15,9 +15,18 @@ namespace Nihon
 {
     namespace CurlFallback
     {
+        constexpr uint32_t CURLOPT_WRITEDATA_VAL = 10001;
         constexpr uint32_t CURLOPT_URL_VAL = 10002;
+        constexpr uint32_t CURLOPT_WRITEFUNCTION_VAL = 20011;
         constexpr uint32_t CURLOPT_SSL_VERIFYPEER_VAL = 64;
         constexpr uint32_t CURLOPT_SSL_VERIFYHOST_VAL = 81;
+        constexpr uint32_t CURLOPT_SSL_CTX_DATA_VAL = 10109;
+        constexpr uint32_t CURLOPT_PINNEDPUBLICKEY_VAL = 10230;
+        constexpr uint32_t CURLOPT_SSL_CTX_FUNCTION_VAL = 20108;
+        constexpr uint32_t CURLOPT_SSL_VERIFYSTATUS_VAL = 232;
+
+        using SetoptObserverFn = void* (*)(void* handle, uint32_t option, void* value);
+        inline SetoptObserverFn ValorantSetoptObserver = nullptr;
 
         constexpr uint32_t PatchLength = 14;
         constexpr uint32_t MaxStolen = 32;
@@ -202,9 +211,28 @@ namespace Nihon
             }
 
             const uint32_t opt32 = (uint32_t)option;
-            if (Options::RedType == RedirectType::Valorant &&
-                (opt32 == CURLOPT_SSL_VERIFYPEER_VAL || opt32 == CURLOPT_SSL_VERIFYHOST_VAL))
+            if (opt32 == CURLOPT_SSL_VERIFYPEER_VAL ||
+                opt32 == CURLOPT_SSL_VERIFYHOST_VAL ||
+                opt32 == CURLOPT_SSL_VERIFYSTATUS_VAL)
                 return (void*)0;
+
+            if (opt32 == CURLOPT_PINNEDPUBLICKEY_VAL ||
+                opt32 == CURLOPT_SSL_CTX_FUNCTION_VAL ||
+                opt32 == CURLOPT_SSL_CTX_DATA_VAL)
+                return nullptr;
+
+            if (Options::RedType == RedirectType::Valorant && ValorantSetoptObserver &&
+                (opt32 == CURLOPT_WRITEDATA_VAL || opt32 == CURLOPT_WRITEFUNCTION_VAL))
+            {
+                __try
+                {
+                    return ValorantSetoptObserver(handle, opt32, value);
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER)
+                {
+                    return value;
+                }
+            }
 
             if (!value || opt32 != CURLOPT_URL_VAL)
                 return value;
@@ -212,7 +240,10 @@ namespace Nihon
             __try
             {
                 SetStage("curl:setopt");
-                return (void*)ResolveRedirectTarget((const char*)value);
+                const char* resolved = ResolveRedirectTarget((const char*)value);
+                if (Options::RedType == RedirectType::Valorant && ValorantSetoptObserver)
+                    ValorantSetoptObserver(handle, opt32, (void*)resolved);
+                return (void*)resolved;
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
             {

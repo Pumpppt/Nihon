@@ -1,0 +1,9 @@
+host
+1000
+t5zHG2UFEHJxKrzWfgwQ7w
+f345fe90-de87-5962-bfcd-e1babb170e0a
+
+moustique
+2026
+h4zHG2UFEHJxKrzWfgwQ7w
+v264fe90-de87-5962-bfcd-e1babb170e0a

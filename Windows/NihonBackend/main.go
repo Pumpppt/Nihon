@@ -94,20 +94,25 @@ func detectGameFromRequest(r *http.Request) string {
 	}
 }
 
-func logRequestLine(url string, status int, found bool) {
+func logRequestLine(method, url string, status int, found bool) {
 	color := ansiPink
 	hex := "pink"
-	if !found || status == http.StatusNotFound {
+	if !found {
 		color = ansiYellow
 		hex = "yellow"
-	} else if status >= 400 {
+	} else if status >= 400 && status != http.StatusNotFound {
 		color = ansiRed
 		hex = "red"
 	}
-	fmt.Printf("[Log] %s%s%s\n", color, url, ansiReset)
+	if method == "" {
+		method = "HTTP"
+	}
+	ts := time.Now().Format("2006-01-02 15:04:05")
+	line := fmt.Sprintf("[%s] %s %s", ts, method, url)
+	fmt.Printf("[Log] %s%s%s\n", color, line, ansiReset)
 	rl.Store.AddConsoleLine(
 		rlprofile.ConsoleSegment{Text: "[Log] "},
-		rlprofile.ConsoleSegment{Text: url, Color: hex},
+		rlprofile.ConsoleSegment{Text: line, Color: hex},
 	)
 }
 
@@ -208,7 +213,7 @@ func buildHandler() http.Handler {
 
 		if strings.HasPrefix(path, "/ws") && strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
 			fullURL := r.URL.RequestURI()
-			logRequestLine(fullURL, http.StatusSwitchingProtocols, true)
+			logRequestLine("WSS", fullURL, http.StatusSwitchingProtocols, true)
 			if strings.HasPrefix(path, "/ws/eos/") {
 				rlresp.HandleEOSStompWebSocket(s, w, r)
 				return
@@ -243,7 +248,7 @@ func buildHandler() http.Handler {
 			w.Header().Set("Cache-Control", "public, max-age=86400")
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(nihonNewsPNG)
-			logRequestLine(r.URL.RequestURI(), http.StatusOK, true)
+			logRequestLine(r.Method, r.URL.RequestURI(), http.StatusOK, true)
 			return
 		case "/__nihon/endpoints":
 			rlresp.WriteJSON(w, http.StatusOK, buildEndpointsList())
@@ -272,6 +277,26 @@ func buildHandler() http.Handler {
 				rlresp.WriteJSON(w, http.StatusOK, s.Snapshot())
 				return
 			}
+		case "/api/valorant/profile":
+			if r.Method == http.MethodPost {
+				var req struct {
+					GameName string `json:"gameName"`
+					TagLine  string `json:"tagLine"`
+					PUUID    string `json:"puuid"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
+					val.State.SetProfile(req.GameName, req.TagLine, req.PUUID)
+				}
+			}
+			val.State.Mu.RLock()
+			resp := map[string]any{
+				"gameName": val.State.GameName,
+				"tagLine":  val.State.TagLine,
+				"puuid":    val.State.PUUID,
+			}
+			val.State.Mu.RUnlock()
+			rlresp.WriteJSON(w, http.StatusOK, resp)
+			return
 		case "/api/dashboard/profile":
 			if r.Method == http.MethodPost {
 				var req struct {
@@ -344,7 +369,7 @@ func buildHandler() http.Handler {
 
 		s.RecordHit(catalogKey, category, r.Method, path, r.URL.RawQuery, rec.status, dur, reqBytes, rec.body.Bytes())
 
-		logRequestLine(r.URL.RequestURI(), rec.status, category != "Other")
+		logRequestLine(r.Method, r.URL.RequestURI(), rec.status, category != "Other")
 
 		if path == "/rpc/Auth/AuthPlayer/v2" && rec.status == http.StatusOK {
 			s.Mu.RLock()
@@ -431,7 +456,13 @@ func main() {
 	port := flag.Int("port", 5595, "port to bind on 127.0.0.1")
 	valPort := flag.Int("val-port", 8888, "port to bind VALORANT Riot Client remoting HTTPS/WSS on 127.0.0.1")
 	displayName := flag.String("name", "", "override default local player display name")
+	valName := flag.String("val-name", "", "override default VALORANT Riot ID game name")
+	valTag := flag.String("val-tag", "", "override default VALORANT Riot ID tag line")
 	flag.Parse()
+
+	if *valName != "" || *valTag != "" {
+		val.State.SetProfile(*valName, *valTag, "")
+	}
 
 	if *displayName != "" {
 		rl.Store.Mu.Lock()

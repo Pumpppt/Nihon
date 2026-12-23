@@ -194,5 +194,14 @@ namespace Nihon
         {
             return g_baseNarrow;
         }
+
+        bool BackendUsesTls()
+        {
+            if (g_base.size() >= 8 && EqualsCaseless(std::wstring_view(g_base.data(), 8), L"https://"))
+                return true;
+            if (g_base.size() >= 6 && EqualsCaseless(std::wstring_view(g_base.data(), 6), L"wss://"))
+                return true;
+            return false;
+        }
     }
 }

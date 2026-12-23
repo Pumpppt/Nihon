@@ -5,6 +5,7 @@
 #include "Engine/Options.h"
 #include "Engine/Logger.h"
 #include "Engine/Redirection.h"
+#include "Engine/CertHooks.h"
 #include "Engine/Dumper.h"
 #include "CrashReporter/Public/CrashReporter.h"
 #include "FortniteGame/Hooks.h"
@@ -35,6 +36,8 @@ namespace
         }
 
         Nihon::Redirection::Prepare();
+        if (Nihon::Options::Mode != Nihon::RedirectMode::Dumper)
+            Nihon::CertHooks::Install();
         Nihon::GameserverBridge::Init(g_self);
 
         if (Nihon::Options::CrashReporter)

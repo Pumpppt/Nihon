@@ -21,5 +21,6 @@ namespace Nihon
 
         const std::wstring& BackendBase();
         const std::string& BackendBaseNarrow();
+        bool BackendUsesTls();
     }
 }
