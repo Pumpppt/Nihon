@@ -1,0 +1,128 @@
+{
+ "Content": {
+  "Chapters": [
+   {
+    "FreeRewards": null,
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "533b2a28-4638-f8cc-5aae-28a9a9af5a69"
+      },
+      "VPCost": 200,
+      "XP": 20000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "cf824d0a-4bf5-0864-6ca2-efa4d00a819b"
+      },
+      "VPCost": 200,
+      "XP": 30000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "ab5a453a-f726-4e04-b277-f30d56a8b152"
+      },
+      "VPCost": 200,
+      "XP": 40000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "24e2431e-45b4-ef91-e3f5-f19012522a70"
+      },
+      "VPCost": 200,
+      "XP": 50000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "5dc78e1a-4acd-ac48-69d2-a99591e9563f"
+      },
+      "VPCost": 200,
+      "XP": 60000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "cbc43eac-44f5-9bd6-f0dd-40954a12b709"
+      },
+      "VPCost": 0,
+      "XP": 75000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "5dbe809e-4dcb-2cc1-6afe-57b3a7f4a303"
+      },
+      "VPCost": 0,
+      "XP": 100000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "475467ae-4a07-41e7-df1e-699cc239fbd1"
+      },
+      "VPCost": 0,
+      "XP": 150000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "24e9c88c-4ee1-82fc-2048-bb8942f2147d"
+      },
+      "VPCost": 0,
+      "XP": 200000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "443f5a29-4d5e-d63e-a3c6-ada7713172fa"
+      },
+      "VPCost": 0,
+      "XP": 250000
+     }
+    ]
+   }
+  ],
+  "PremiumVPCost": -1,
+  "RelationID": "add6443a-41bd-e414-f6ad-e58d267f4e95",
+  "RelationType": "Agent"
+ },
+ "ID": "c9d1c451-12fc-4601-a97c-8258765fb90d",
+ "Name": "Jett Gear",
+ "ShipIt": true
+}

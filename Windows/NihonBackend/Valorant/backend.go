@@ -17,10 +17,7 @@ type Backend struct {
 
 func NewBackend() *Backend {
 	st := state.NewState()
-	return &Backend{
-		State:    st,
-		Remoting: remoting.NewServer(st),
-	}
+	return &Backend{State: st, Remoting: remoting.NewServer(st)}
 }
 
 func (b *Backend) RouteHTTP(w http.ResponseWriter, r *http.Request) (catalogKey, category string, handled bool) {

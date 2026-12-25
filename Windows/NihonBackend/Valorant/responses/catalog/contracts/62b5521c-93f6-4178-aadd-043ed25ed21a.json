@@ -1,0 +1,128 @@
+{
+ "Content": {
+  "Chapters": [
+   {
+    "FreeRewards": null,
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "566b6a77-4f72-af35-6d17-43be14e73cb7"
+      },
+      "VPCost": 200,
+      "XP": 20000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "13cc701a-4321-e105-3b66-01affe7da31a"
+      },
+      "VPCost": 200,
+      "XP": 30000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "ba3f6dea-9040-4014-b44e-2a856e030f8f"
+      },
+      "VPCost": 200,
+      "XP": 40000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "633be923-4e83-204f-8da1-d5930f939369"
+      },
+      "VPCost": 200,
+      "XP": 50000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "1024275a-4673-8d84-e796-dbbabf611614"
+      },
+      "VPCost": 200,
+      "XP": 60000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "ec22d3c1-4df0-f0fe-a424-359627fb83ff"
+      },
+      "VPCost": 0,
+      "XP": 75000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "47ec7318-4797-56d6-79ac-86ad59081881"
+      },
+      "VPCost": 0,
+      "XP": 100000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "96bbed0e-426e-2f54-8ce1-ff820ca6b703"
+      },
+      "VPCost": 0,
+      "XP": 150000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "7c7becb5-a6b4-4b48-ad20-5a816fbc5750"
+      },
+      "VPCost": 0,
+      "XP": 200000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "468505e6-46e2-af29-3974-5fbbe6bf212f"
+      },
+      "VPCost": 0,
+      "XP": 250000
+     }
+    ]
+   }
+  ],
+  "PremiumVPCost": -1,
+  "RelationID": "eb93336a-449b-9c1b-0a54-a891f7921d69",
+  "RelationType": "Agent"
+ },
+ "ID": "62b5521c-93f6-4178-aadd-043ed25ed21a",
+ "Name": "Phoenix Gear",
+ "ShipIt": true
+}

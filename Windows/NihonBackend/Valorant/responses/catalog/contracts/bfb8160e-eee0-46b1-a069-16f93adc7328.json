@@ -1,0 +1,128 @@
+{
+ "Content": {
+  "Chapters": [
+   {
+    "FreeRewards": null,
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "dcc8f0df-46b9-0a3e-7a0f-74a7558ddafc"
+      },
+      "VPCost": 200,
+      "XP": 20000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "e99656df-bbb0-4db4-867b-29a31cbe2e51"
+      },
+      "VPCost": 200,
+      "XP": 30000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "e5b82cbf-409e-af39-a6f8-6dadf336dedb"
+      },
+      "VPCost": 200,
+      "XP": 40000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "92641409-4113-b674-f95d-fc85f29bf921"
+      },
+      "VPCost": 200,
+      "XP": 50000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 2000,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "85ca954a-41f2-ce94-9b45-8ca3dd39a00d"
+      },
+      "VPCost": 200,
+      "XP": 60000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "98a2fa9e-4e66-eec9-8b13-298498862f28"
+      },
+      "VPCost": 0,
+      "XP": 75000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "a05c50b7-4a1d-c2de-e1e7-ac8a7730daa4"
+      },
+      "VPCost": 0,
+      "XP": 100000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "0ec01b3e-4822-d882-7e6e-e9a0b47cd8bb"
+      },
+      "VPCost": 0,
+      "XP": 150000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "e84c7c83-f430-4d6f-b14b-bfdccd80670a"
+      },
+      "VPCost": 0,
+      "XP": 200000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "b02520dd-48cd-466c-977d-529dc6a1d6f5"
+      },
+      "VPCost": 0,
+      "XP": 250000
+     }
+    ]
+   }
+  ],
+  "PremiumVPCost": -1,
+  "RelationID": "5f8d3a7f-467b-97f3-062c-13acf203c006",
+  "RelationType": "Agent"
+ },
+ "ID": "bfb8160e-eee0-46b1-a069-16f93adc7328",
+ "Name": "Breach Gear",
+ "ShipIt": true
+}

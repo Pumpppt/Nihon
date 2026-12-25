@@ -1,0 +1,128 @@
+{
+ "Content": {
+  "Chapters": [
+   {
+    "FreeRewards": null,
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "87b81520-4eaa-0536-4c45-babd5a35a15b"
+      },
+      "VPCost": 200,
+      "XP": 20000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "e9dcc215-4b83-90e4-ba3b-4f8d32568eb6"
+      },
+      "VPCost": 200,
+      "XP": 30000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "86375046-4f22-9dc8-f8d8-b3b4d029cd4b"
+      },
+      "VPCost": 200,
+      "XP": 40000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "bb6fd4d0-4ba1-68a1-a1e2-d6b1a33d6b9d"
+      },
+      "VPCost": 200,
+      "XP": 50000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 2000,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "85ca954a-41f2-ce94-9b45-8ca3dd39a00d"
+      },
+      "VPCost": 200,
+      "XP": 60000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "9a53cf84-4303-c623-b733-5787f8661404"
+      },
+      "VPCost": 0,
+      "XP": 75000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "0c342c8c-492e-e20e-cf06-c694ec4a386f"
+      },
+      "VPCost": 0,
+      "XP": 100000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Title",
+       "UUID": "82de085a-4c2b-da95-a139-048e4ce83dae"
+      },
+      "VPCost": 0,
+      "XP": 150000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "7d6da166-42fc-63b2-2913-91a1cd89571c"
+      },
+      "VPCost": 0,
+      "XP": 200000
+     },
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "4526a891-4754-da6c-7ada-95a8a259952e"
+      },
+      "VPCost": 0,
+      "XP": 250000
+     }
+    ]
+   }
+  ],
+  "PremiumVPCost": -1,
+  "RelationID": "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc",
+  "RelationType": "Agent"
+ },
+ "ID": "4c9b0fcf-57cd-4e84-ae5a-ce89e396242f",
+ "Name": "Reyna Gear",
+ "ShipIt": true
+}

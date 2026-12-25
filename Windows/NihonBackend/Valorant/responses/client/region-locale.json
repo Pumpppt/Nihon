@@ -1,0 +1,7 @@
+{
+ "locale": "{{LOCALE}}",
+ "region": "{{REGIONUP}}",
+ "webLanguage": "{{LANG}}",
+ "webRegion": "{{REGION}}",
+ "country": "{{COUNTRYUP}}"
+}

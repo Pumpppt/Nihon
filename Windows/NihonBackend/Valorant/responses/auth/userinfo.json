@@ -1,0 +1,51 @@
+{
+ "sub": "{{PUUID}}",
+ "country": "{{COUNTRY}}",
+ "email_verified": true,
+ "phone_number_verified": false,
+ "account_verified": true,
+ "player_locale": "{{LOCALE}}",
+ "age": 25,
+ "jti": "{{JTI}}",
+ "ppid": "{{PUUID}}",
+ "cid": "valorant-client",
+ "scp": [
+  "openid",
+  "offline_access",
+  "account",
+  "link",
+  "lol_region",
+  "email",
+  "profile"
+ ],
+ "affinity": {
+  "pp": "{{REGION}}",
+  "live": "{{REGION}}",
+  "pbe": "{{REGION}}"
+ },
+ "dat": {
+  "r": "{{REGION}}",
+  "c": "valorant-client",
+  "u": "{{PUUID}}"
+ },
+ "federated_identity_details": {
+  "provider_environment": "{{DEPLOY}}"
+ },
+ "acct": {
+  "type": 0,
+  "state": "ENABLED",
+  "adm": false,
+  "game_name": "{{NAME}}",
+  "tag_line": "{{TAG}}",
+  "created_at": "{{CREATEDMS}}"
+ },
+ "ban": {
+  "restrictions": []
+ },
+ "country_at": "{{CREATEDMS}}",
+ "pw": {
+  "cng_at": "{{CREATEDMS}}",
+  "reset": false,
+  "must_reset": false
+ }
+}

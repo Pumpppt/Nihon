@@ -1,0 +1,6 @@
+[
+ "/Game/GameModes/Bomb/BombGameMode.BombGameMode_C",
+ "/Game/GameModes/QuickBomb/QuickBombGameMode.QuickBombGameMode_C",
+ "/Game/GameModes/Deathmatch/DeathmatchGameMode.DeathmatchGameMode_C",
+ "/Game/GameModes/ShootingRange/ShootingRangeGameMode.ShootingRangeGameMode_C"
+]

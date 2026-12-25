@@ -1,0 +1,7 @@
+{
+ "token": "{{PASTOKEN}}",
+ "affinities": {
+  "live": "{{REGION}}",
+  "pbe": "{{REGION}}"
+ }
+}

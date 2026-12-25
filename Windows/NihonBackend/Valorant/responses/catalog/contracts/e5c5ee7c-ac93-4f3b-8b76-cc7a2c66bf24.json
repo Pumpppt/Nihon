@@ -1,0 +1,716 @@
+{
+ "Content": {
+  "Chapters": [
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "PlayerCard",
+      "UUID": "fca32892-4f2f-228b-0f5c-209ad50199b3"
+     },
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Title",
+      "UUID": "2d284b12-4536-1d0e-b08c-e58850b2a76e"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": false,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "65bb772a-41f2-8b25-a1af-75a79d596203"
+      },
+      "VPCost": 0,
+      "XP": 0
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "45db2427-4fec-75e1-da50-d286048dad53"
+      },
+      "VPCost": 300,
+      "XP": 4000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 5000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "59939bea-4b82-9ce0-0586-d4b0c8d5271d"
+      },
+      "VPCost": 300,
+      "XP": 6000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "4d02d9fa-4cb4-4d87-bdf0-97bd5f960c12"
+      },
+      "VPCost": 300,
+      "XP": 7000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "EquippableCharmLevel",
+      "UUID": "deef49c1-432d-10f7-a750-90b323b079d2"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "2b2ae992-403a-f063-64e6-1dbaee43c95a"
+      },
+      "VPCost": 300,
+      "XP": 8000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "28227664-476a-72db-adaa-159084fbd149"
+      },
+      "VPCost": 300,
+      "XP": 9000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 10000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "16939544-4f84-c889-545e-659e071ff3f8"
+      },
+      "VPCost": 300,
+      "XP": 11000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "3c23fdc3-4300-ec78-5123-bcb0dc456473"
+      },
+      "VPCost": 300,
+      "XP": 12000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Title",
+      "UUID": "326c3796-43c0-4aca-cd5e-53b3ccf8c507"
+     },
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Currency",
+      "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "30b64514-440d-1261-f863-6bbb180263f9"
+      },
+      "VPCost": 300,
+      "XP": 13000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "d4ceef7f-4e99-70d8-ac85-14850ac08cd3"
+      },
+      "VPCost": 300,
+      "XP": 14000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 15000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "456a7d74-4cf8-5cf7-7801-f2a0265da233"
+      },
+      "VPCost": 300,
+      "XP": 16000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "0fce64bd-42c9-1755-8c67-e3a8cdd49de7"
+      },
+      "VPCost": 300,
+      "XP": 17000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Spray",
+      "UUID": "81c68821-46d3-9176-294c-abba0bc64e0b"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "02f45c84-427c-d575-945f-ba913a732b72"
+      },
+      "VPCost": 300,
+      "XP": 18000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "55f584f9-4684-895d-88e0-a8ada2002d8a"
+      },
+      "VPCost": 300,
+      "XP": 19000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "82ffcc4c-4195-5399-5d70-f7b1cdd16e37"
+      },
+      "VPCost": 300,
+      "XP": 20000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 21000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "df9044e9-4ed4-4a49-b7ce-babc4a0e23d6"
+      },
+      "VPCost": 300,
+      "XP": 22000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "PlayerCard",
+      "UUID": "f951d97c-4abb-0775-2312-4db199cde6bf"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "936f33fb-49d9-277c-496d-cd9ef04a34cc"
+      },
+      "VPCost": 300,
+      "XP": 23000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 24000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "6b26e5ca-4187-cb98-b7b2-9280343e32e3"
+      },
+      "VPCost": 300,
+      "XP": 25000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "0eb56d06-474d-fbec-372f-069286388bc5"
+      },
+      "VPCost": 300,
+      "XP": 26000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "7383ca56-490a-f9f5-f126-5ea0dcd4a242"
+      },
+      "VPCost": 300,
+      "XP": 27000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "EquippableCharmLevel",
+      "UUID": "5224eeaf-4387-0750-eb5c-0da41a9b243c"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "d52d5d56-46a7-957d-418d-e3b2b3bd6938"
+      },
+      "VPCost": 300,
+      "XP": 28000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 29000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "83cf10b1-42ef-e339-97c6-169f46504733"
+      },
+      "VPCost": 300,
+      "XP": 30000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "fc209787-414b-10d0-dcac-04832fc2c654"
+      },
+      "VPCost": 300,
+      "XP": 31000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "633521c9-42ae-d2be-78c1-a09b25af7d10"
+      },
+      "VPCost": 300,
+      "XP": 32000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Title",
+      "UUID": "a65074fd-4937-734e-20fe-3cafa842c631"
+     },
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Currency",
+      "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "5ed8f14b-4c05-9e34-a0dd-878133823928"
+      },
+      "VPCost": 300,
+      "XP": 33000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 34000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "eea4991c-4b01-9dd1-5d3c-1cbbdc8e1b0b"
+      },
+      "VPCost": 300,
+      "XP": 35000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "677dc003-4dbf-66a8-9116-4f8d7a9fb8d5"
+      },
+      "VPCost": 300,
+      "XP": 36000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "cd9beda3-4042-d79e-6d46-4daa61484362"
+      },
+      "VPCost": 300,
+      "XP": 37000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "Spray",
+      "UUID": "7cf85d79-4912-ccb9-fa59-f28e065ae9d5"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "3d2bcfc5-442b-812e-3c08-9180d6b36077"
+      },
+      "VPCost": 300,
+      "XP": 38000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "d606df6a-4f8a-1273-083a-5b925a178e36"
+      },
+      "VPCost": 300,
+      "XP": 39000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "3432dc3d-47da-4675-67ae-53adb1fdad5e"
+      },
+      "VPCost": 300,
+      "XP": 40000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 41000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "d2b8b79b-4be7-4790-a356-4e9b06d3965e"
+      },
+      "VPCost": 300,
+      "XP": 42000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "EquippableCharmLevel",
+      "UUID": "f7626cd3-411c-a4e6-754b-eb8ee06c8377"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 43000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "adbd4077-4f0f-57c7-d9cd-7e9bc4244646"
+      },
+      "VPCost": 300,
+      "XP": 44000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "4c08026b-4f56-9494-0d71-3dbb291c4d7f"
+      },
+      "VPCost": 300,
+      "XP": 45000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "967652c0-48c5-1b18-ae3e-2bb066f2623d"
+      },
+      "VPCost": 300,
+      "XP": 46000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "fc4c9003-4069-d351-e0b5-03b509638c2c"
+      },
+      "VPCost": 300,
+      "XP": 47000
+     }
+    ]
+   },
+   {
+    "FreeRewards": [
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "EquippableSkinLevel",
+      "UUID": "d0a95805-4adb-95f7-3955-339d89769bec"
+     },
+     {
+      "Amount": 1,
+      "IsHighlighted": false,
+      "Type": "PlayerCard",
+      "UUID": "d2b288ea-4dc9-0b3b-fc8c-3baec575f0f8"
+     }
+    ],
+    "IsEpilogue": false,
+    "Levels": [
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Spray",
+       "UUID": "06351c4a-4a93-793e-f5c9-2fa675359a93"
+      },
+      "VPCost": 300,
+      "XP": 48000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableCharmLevel",
+       "UUID": "b318af9c-4db8-e0cf-8bb1-bea643b1aa9c"
+      },
+      "VPCost": 300,
+      "XP": 49000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "PlayerCard",
+       "UUID": "33c1f011-4eca-068c-9751-f68c788b2eee"
+      },
+      "VPCost": 300,
+      "XP": 50000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "Currency",
+       "UUID": "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+      },
+      "VPCost": 300,
+      "XP": 51000
+     },
+     {
+      "IsPurchasableWithVP": true,
+      "Reward": {
+       "Amount": 1,
+       "IsHighlighted": false,
+       "Type": "EquippableSkinLevel",
+       "UUID": "1dc43c70-4dec-a8e6-e9fa-cda0033cc041"
+      },
+      "VPCost": 300,
+      "XP": 52000
+     }
+    ]
+   }
+  ],
+  "PremiumVPCost": 1000,
+  "RelationID": "0530b9c4-4980-f2ee-df5d-09864cd00542",
+  "RelationType": "Season"
+ },
+ "ID": "e5c5ee7c-ac93-4f3b-8b76-cc7a2c66bf24",
+ "Name": "IGNITION: ACT 2",
+ "ShipIt": true
+}

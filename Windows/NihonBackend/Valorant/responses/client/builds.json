@@ -1,0 +1,6 @@
+{
+ "branch": "{{BRANCH}}",
+ "patchline": "live",
+ "patchlineVisibleName": "VALORANT",
+ "version": "{{VERSION}}"
+}

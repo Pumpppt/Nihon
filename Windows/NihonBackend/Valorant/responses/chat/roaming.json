@@ -1,0 +1,14 @@
+{
+ "data": {
+  "roamingSetttingsVersion": 7,
+  "floatSettings": [],
+  "intSettings": [],
+  "boolSettings": [],
+  "stringSettings": [],
+  "actionMappings": [],
+  "axisMappings": [],
+  "settingsProfiles": []
+ },
+ "modified": "{{NOWMS}}",
+ "type": "{{PREFKEY}}"
+}

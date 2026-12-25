@@ -1,0 +1,20 @@
+{
+ "news": [
+  {
+   "id": "nihon-welcome",
+   "title": "Welcome to Nihon VALORANT",
+   "subtitle": "Episode 1 Act 2 (01.08) Private Server",
+   "body": "All agents, cosmetics, battle pass tiers, daily shop, and saved settings are active.",
+   "date": "{{NOW}}",
+   "url": "{{BASE}}/"
+  },
+  {
+   "id": "nihon-patch-notes",
+   "title": "VALORANT Patch Notes 1.08",
+   "subtitle": "Latest server updates",
+   "body": "Custom Riot ID support from the launcher, persistent roaming settings, and full collection unlock.",
+   "date": "{{NOW}}",
+   "url": "{{BASE}}/"
+  }
+ ]
+}

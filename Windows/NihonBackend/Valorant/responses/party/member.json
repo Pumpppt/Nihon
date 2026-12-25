@@ -1,0 +1,26 @@
+{
+ "Subject": "{{PUUID}}",
+ "CompetitiveTier": "{{TIER}}",
+ "PlayerIdentity": {
+  "Subject": "{{PUUID}}",
+  "PlayerCardID": "{{CARD}}",
+  "PlayerTitleID": "{{TITLE}}",
+  "AccountLevel": "{{LEVEL}}",
+  "PreferredLevelBorderID": "00000000-0000-0000-0000-000000000000",
+  "Incognito": false,
+  "HideAccountLevel": false
+ },
+ "SeasonalBadgeInfo": null,
+ "IsOwner": true,
+ "QueueEligibleRemainingAccountLevels": 0,
+ "Pings": [
+  {
+   "Ping": 18,
+   "GamePodID": "{{POD}}"
+  }
+ ],
+ "IsReady": true,
+ "IsModerator": false,
+ "UseBroadcastHUD": false,
+ "PlatformType": "PC"
+}

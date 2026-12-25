@@ -1,0 +1,11 @@
+{
+ "Version": 1,
+ "Subject": "{{PUUID}}",
+ "Progress": {
+  "Level": "{{LEVEL}}",
+  "XP": "{{XP}}"
+ },
+ "History": [],
+ "LastTimeGrantedFirstWin": "{{NOW}}",
+ "NextTimeFirstWinAvailable": "{{TOMORROW}}"
+}

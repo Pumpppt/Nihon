@@ -1,0 +1,7 @@
+{
+ "availableLocales": [
+  "{{LOCALE}}",
+  "en_US"
+ ],
+ "defaultLocale": "{{LOCALE}}"
+}

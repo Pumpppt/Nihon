@@ -1,0 +1,5 @@
+{
+ "ChatDomain": "{{DEPLOY}}.pvp.net",
+ "ConnectedToChat": true,
+ "ForceChatReconnect": false
+}

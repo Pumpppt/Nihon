@@ -1,0 +1,17 @@
+{
+ "isValid": true,
+ "sessionLoopState": "MENUS",
+ "partyOwnerSessionLoopState": "MENUS",
+ "partyId": "{{PARTYID}}",
+ "partySize": 1,
+ "maxPartySize": 5,
+ "partyAccessibility": "CLOSED",
+ "queueId": "unrated",
+ "partyClientVersion": "{{VERSION}}",
+ "playerCardId": "{{CARD}}",
+ "playerTitleId": "{{TITLE}}",
+ "accountLevel": "{{LEVEL}}",
+ "competitiveTier": "{{TIER}}",
+ "leaderboardPosition": 0,
+ "isIdle": false
+}

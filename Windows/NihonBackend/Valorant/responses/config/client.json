@@ -1,0 +1,26 @@
+{
+ "chat.affinities": {
+  "{{DEPLOY}}": "{{HOSTNAME}}",
+  "{{REGION}}": "{{HOSTNAME}}"
+ },
+ "chat.host": "{{HOSTNAME}}",
+ "chat.port": "{{CHATPORT}}",
+ "chat.use_tls": true,
+ "chat.allow_bad_cert.enabled": true,
+ "presence.high_priority_delay_ms": 3000,
+ "presence.low_priority_delay_ms": 30000,
+ "entitlements.enabled": true,
+ "entitlements.url": "{{BASE}}/api/token/v1",
+ "player-preferences.url": "{{BASE}}/playerPref/v3",
+ "rso.auth.url": "{{BASE}}",
+ "rms.affinities": {
+  "{{REGION}}": "wss://{{HOSTNAME}}:{{RMSPORT}}"
+ },
+ "valorant.client.enable_vanguard": true,
+ "valorant.client.region": "{{REGION}}",
+ "valorant.client.shard": "{{REGION}}",
+ "valorant.client.game_shard_zone": "{{REGION}}",
+ "valorant.client.platform_url": "{{BASE}}",
+ "valorant.client.shared_url": "{{BASE}}",
+ "valorant.client.glz_url": "{{BASE}}"
+}

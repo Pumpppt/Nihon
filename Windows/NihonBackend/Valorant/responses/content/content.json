@@ -1,0 +1,23 @@
+{
+ "Version": "{{VERSION}}",
+ "DisabledIDs": [],
+ "Events": [],
+ "Seasons": [
+  {
+   "ID": "0df5adb9-4dcb-6899-1306-3e9860661dd3",
+   "Name": "EPISODE 1",
+   "Type": "episode",
+   "StartTime": "{{MONTHAGO}}",
+   "EndTime": "{{HALFYEAR}}",
+   "IsActive": true
+  },
+  {
+   "ID": "0530b9c4-4980-f2ee-df5d-09864cd00542",
+   "Name": "ACT 2",
+   "Type": "act",
+   "StartTime": "{{FORTNIGHTAGO}}",
+   "EndTime": "{{TWOMONTHS}}",
+   "IsActive": true
+  }
+ ]
+}

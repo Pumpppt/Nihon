@@ -1,0 +1,13 @@
+{
+ "alias": {
+  "game_name": "{{NAME}}",
+  "tag_line": "{{TAG}}",
+  "gameName": "{{NAME}}",
+  "tagLine": "{{TAG}}",
+  "summoner": false
+ },
+ "isSuccess": true,
+ "is_success": true,
+ "errorCode": "",
+ "errorMessage": ""
+}

@@ -1,0 +1,9 @@
+{
+ "Version": 1,
+ "Subject": "{{PUUID}}",
+ "NewPlayerExperienceFinished": true,
+ "QueueSkills": {},
+ "LatestCompetitiveUpdate": {},
+ "IsLeaderboardAnonymized": false,
+ "IsActRankBadgeHidden": false
+}

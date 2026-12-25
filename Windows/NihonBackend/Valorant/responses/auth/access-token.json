@@ -1,0 +1,15 @@
+{
+ "token": "{{ACCESSTOKEN}}",
+ "expiry": "{{EXPIRY}}",
+ "scopes": [
+  "openid",
+  "offline_access",
+  "account",
+  "link",
+  "lol_region",
+  "email",
+  "profile"
+ ],
+ "subject": "{{PUUID}}",
+ "authorized": true
+}

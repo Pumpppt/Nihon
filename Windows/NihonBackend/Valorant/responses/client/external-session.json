@@ -1,0 +1,20 @@
+{
+ "exitCode": 0,
+ "exitReason": null,
+ "isInternal": false,
+ "launchConfiguration": {
+  "arguments": [
+   "ShooterGame",
+   "-patchline=live"
+  ],
+  "executable": "VALORANT-Win64-Shipping.exe",
+  "locale": "{{LOCALE}}",
+  "voiceLocale": "{{LOCALE}}",
+  "workingDirectory": ""
+ },
+ "patchlineFullName": "VALORANT",
+ "patchlineId": "live",
+ "phase": "running",
+ "productId": "valorant",
+ "version": "{{VERSION}}"
+}

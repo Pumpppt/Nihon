@@ -1,0 +1,17 @@
+{
+ "version": "1.08",
+ "locale": "{{LOCALE}}",
+ "title": "Nihon VALORANT — Patch Notes 1.08",
+ "date": "{{NOW}}",
+ "url": "{{BASE}}/",
+ "notes": [
+  {
+   "id": "nihon-patch-0108",
+   "title": "Nihon Private Server — Patch 1.08",
+   "description": "All Agents unlocked, all cosmetics unlocked, Battle Pass active, Shop & Settings persistence enabled.",
+   "date": "{{NOW}}",
+   "category": "Patch Notes",
+   "url": "{{BASE}}/"
+  }
+ ]
+}

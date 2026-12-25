@@ -1,0 +1,71 @@
+{
+ "ID": "{{PARTYID}}",
+ "MUCName": "{{PARTYID}}@ares-parties.{{DEPLOY}}.pvp.net",
+ "VoiceRoomID": "{{PARTYID}}",
+ "Version": 1,
+ "ClientVersion": "{{VERSION}}",
+ "State": "DEFAULT",
+ "PreviousState": "DEFAULT",
+ "StateTransitionReason": "CreateParty",
+ "Accessibility": "CLOSED",
+ "Members": [],
+ "CustomGameData": {
+  "Settings": {
+   "Map": "/Game/Maps/Ascent/Ascent",
+   "Mode": "/Game/GameModes/Bomb/BombGameMode.BombGameMode_C",
+   "UseBots": false,
+   "GamePod": "{{POD}}",
+   "GameRules": {
+    "AllowGameModifiers": "true",
+    "IsOvertimeWinByTwo": "true",
+    "PlayOutAllRounds": "false",
+    "SkipMatchHistory": "false",
+    "TournamentMode": "false"
+   }
+  },
+  "Membership": {
+   "teamOne": [
+    {
+     "Subject": "{{PUUID}}"
+    }
+   ],
+   "teamTwo": [],
+   "teamSpectate": [],
+   "teamOneCoaches": [],
+   "teamTwoCoaches": []
+  },
+  "MaxPartySize": 10,
+  "AutobalanceEnabled": false,
+  "AutobalanceMinPlayers": 0,
+  "HasRecoveryData": false
+ },
+ "MatchmakingData": {
+  "QueueID": "unrated",
+  "PreferredGamePods": [
+   "{{POD}}"
+  ],
+  "SkillDisparityRRPenalty": 0,
+  "QueueIneligibleMemberPairs": []
+ },
+ "Invites": [],
+ "Requests": [],
+ "QueueEntryTime": "0001-01-01T00:00:00Z",
+ "ErrorNotification": {
+  "ErrorType": "",
+  "ErroredPlayers": null
+ },
+ "RestrictedSeconds": 0,
+ "EligibleQueues": [
+  "unrated",
+  "competitive",
+  "spikerush",
+  "deathmatch"
+ ],
+ "QueueIneligibilities": [],
+ "CheatData": {
+  "GamePodOverride": "",
+  "ForcePostGameProcessing": false
+ },
+ "HydratedStrings": [],
+ "AccountLevel": "{{LEVEL}}"
+}

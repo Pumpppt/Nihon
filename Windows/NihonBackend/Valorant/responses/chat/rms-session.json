@@ -1,0 +1,5 @@
+{
+ "state": "CONNECTED",
+ "token": "{{ACCESSTOKEN}}",
+ "subject": "{{PUUID}}"
+}

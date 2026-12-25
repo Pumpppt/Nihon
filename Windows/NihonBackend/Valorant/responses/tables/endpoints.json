@@ -1,0 +1,98 @@
+[
+ {
+  "Method": "GET",
+  "Path": "/rso-auth/v1/authorization/access-token",
+  "Service": "Riot Remoting",
+  "Description": "Riot Client RSO access token (HTTPS :8888)"
+ },
+ {
+  "Method": "GET",
+  "Path": "/entitlements/v1/token",
+  "Service": "Riot Remoting",
+  "Description": "Riot Client entitlements JWT (HTTPS :8888)"
+ },
+ {
+  "Method": "GET",
+  "Path": "/chat/v1/session",
+  "Service": "Riot Remoting",
+  "Description": "Riot Client local chat session"
+ },
+ {
+  "Method": "GET",
+  "Path": "/riotclient/region-locale",
+  "Service": "Riot Remoting",
+  "Description": "Riot Client region and locale"
+ },
+ {
+  "Method": "GET",
+  "Path": "/api/v1/config/player",
+  "Service": "Client Config",
+  "Description": "VALORANT player config"
+ },
+ {
+  "Method": "GET",
+  "Path": "/v1/config/{region}",
+  "Service": "Shared",
+  "Description": "VALORANT shared deployment config"
+ },
+ {
+  "Method": "GET",
+  "Path": "/content-service/v2/content",
+  "Service": "Shared",
+  "Description": "VALORANT content catalog (Acts, Maps, Agents)"
+ },
+ {
+  "Method": "GET",
+  "Path": "/personalization/v2/players/{puuid}/playerloadout",
+  "Service": "PD",
+  "Description": "Player weapon skins, sprays, card & title loadout"
+ },
+ {
+  "Method": "GET",
+  "Path": "/store/v1/entitlements/{puuid}",
+  "Service": "Store",
+  "Description": "Player owned cosmetics & entitlements"
+ },
+ {
+  "Method": "GET",
+  "Path": "/store/v1/wallet/{puuid}",
+  "Service": "Store",
+  "Description": "Player VP, Radianite & Kingdom Credits wallet"
+ },
+ {
+  "Method": "GET",
+  "Path": "/store/v2/storefront/{puuid}",
+  "Service": "Store",
+  "Description": "Featured bundle & daily shop offers"
+ },
+ {
+  "Method": "GET",
+  "Path": "/account-xp/v1/players/{puuid}",
+  "Service": "PD",
+  "Description": "Account level & XP progress"
+ },
+ {
+  "Method": "GET",
+  "Path": "/contracts/v1/contracts/{puuid}",
+  "Service": "Contracts",
+  "Description": "Agent contracts, Battle Pass & missions"
+ },
+ {
+  "Method": "PUT",
+  "Path": "/name-service/v2/players",
+  "Service": "PD",
+  "Description": "Resolve PUUIDs to Riot ID GameName#TagLine"
+ },
+ {
+  "Method": "GET",
+  "Path": "/parties/v1/players/{puuid}",
+  "Service": "GLZ",
+  "Description": "Current VALORANT party & custom game lobby"
+ },
+ {
+  "Method": "POST",
+  "Path": "/collector/v2/events",
+  "Service": "Telemetry",
+  "Description": "Riot telemetry event sink"
+ }
+]

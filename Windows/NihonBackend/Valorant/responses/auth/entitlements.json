@@ -1,0 +1,7 @@
+{
+ "accessToken": "{{ACCESSTOKEN}}",
+ "entitlements": [],
+ "issuer": "{{BASE}}",
+ "subject": "{{PUUID}}",
+ "token": "{{ENTTOKEN}}"
+}

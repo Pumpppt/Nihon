@@ -1,0 +1,18 @@
+{
+ "subject": "{{PUUID}}",
+ "cxnState": "CONNECTED",
+ "clientID": "valorant-client",
+ "clientVersion": "{{VERSION}}",
+ "loopState": "MENUS",
+ "loopStateMetadata": "",
+ "version": 1,
+ "lastHeartbeatTime": "{{NOW}}",
+ "expiredTime": "{{TOMORROW}}",
+ "heartbeatIntervalMillis": 60000,
+ "playtimeNotification": "",
+ "playtimeMinutes": 0,
+ "isRestricted": false,
+ "userinfoValidTime": "{{NOW}}",
+ "restrictionType": "",
+ "clientPlatformInfo": "{{PLATFORM}}"
+}

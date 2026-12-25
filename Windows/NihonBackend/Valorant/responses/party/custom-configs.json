@@ -1,0 +1,17 @@
+{
+ "Enabled": true,
+ "EnabledMaps": "{{MAPS}}",
+ "EnabledModes": "{{MODES}}",
+ "EnabledQueues": "{{QUEUES}}",
+ "Queues": "{{QUEUES}}",
+ "GamePodPingServiceInfo": {
+  "{{POD}}": {
+   "SecurityHash": 123456789,
+   "ObfuscatedIP": 2130706433,
+   "PingProxyAddress": "{{HOSTNAME}}",
+   "PingProxyAddresses": [
+    "{{HOSTNAME}}"
+   ]
+  }
+ }
+}

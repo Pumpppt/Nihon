@@ -1,0 +1,59 @@
+{
+ "Subject": "{{PUUID}}",
+ "Version": 1,
+ "Guns": [
+  {
+   "ID": "9c82e19d-4575-0200-1a81-3eacf00cf872",
+   "SkinID": "27f21d97-4c4b-bd1c-7808-158405953c56",
+   "SkinLevelID": "f454efd1-49cb-372f-7096-d394df615308",
+   "ChromaID": "c9f440e9-4c93-4e20-b410-81c98a3b4827",
+   "Attachments": []
+  },
+  {
+   "ID": "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a",
+   "SkinID": "3c7b4059-4e65-5f2b-3c3d-a9b0e202c31c",
+   "SkinLevelID": "80b97f9a-498d-68c0-9b4f-369546b77f88",
+   "ChromaID": "5d2219e8-4f3b-b37f-0e66-19a11e62d3ef",
+   "Attachments": []
+  },
+  {
+   "ID": "29a0cfab-485b-f5d5-779a-b59f85e204a8",
+   "SkinID": "2b7c32a1-432b-5b8d-4908-8995a9dc6b28",
+   "SkinLevelID": "02234625-4457-2916-9514-6b81c4c57941",
+   "ChromaID": "3516c49f-4e3a-4b4e-8d19-28b4238849a6",
+   "Attachments": []
+  },
+  {
+   "ID": "2f59173c-4bed-b6c3-2191-dea9b58be9c7",
+   "SkinID": "9d60448a-4e24-7169-2429-619f1224777d",
+   "SkinLevelID": "28733610-4b40-778e-3f4a-53993d7d1c1d",
+   "ChromaID": "6763b142-4867-237e-173d-53b2192b1d9b",
+   "Attachments": []
+  }
+ ],
+ "Sprays": [
+  {
+   "EquipSlotID": "0814b2fe-4512-60a4-5288-1fbdcec6ca48",
+   "SprayID": "0a6db78c-48b9-a32d-c47a-82be597584c1",
+   "SprayLevelID": null
+  },
+  {
+   "EquipSlotID": "04af080a-4071-452b-6110-088022263862",
+   "SprayID": "0a6db78c-48b9-a32d-c47a-82be597584c1",
+   "SprayLevelID": null
+  },
+  {
+   "EquipSlotID": "5863985e-43ac-b05d-cb2d-139e72970014",
+   "SprayID": "0a6db78c-48b9-a32d-c47a-82be597584c1",
+   "SprayLevelID": null
+  }
+ ],
+ "Identity": {
+  "PlayerCardID": "{{CARD}}",
+  "PlayerTitleID": "{{TITLE}}",
+  "AccountLevel": "{{LEVEL}}",
+  "PreferredLevelBorderID": "00000000-0000-0000-0000-000000000000",
+  "HideAccountLevel": false
+ },
+ "Incognito": false
+}

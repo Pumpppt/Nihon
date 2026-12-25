@@ -1,0 +1,15 @@
+{
+ "connected": true,
+ "federated": true,
+ "game_name": "{{NAME}}",
+ "game_tag": "{{TAG}}",
+ "isLoaded": true,
+ "loaded": true,
+ "name": "{{NAME}}",
+ "pid": "{{PUUID}}@{{DEPLOY}}.pvp.net",
+ "puuid": "{{PUUID}}",
+ "region": "{{DEPLOY}}",
+ "resource": "RC-NIHON",
+ "sessionState": "connected",
+ "state": "connected"
+}

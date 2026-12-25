@@ -1,0 +1,23 @@
+{
+ "accessToken": {
+  "expiry": "{{EXPIRY}}",
+  "scopes": [
+   "openid",
+   "offline_access",
+   "account",
+   "link",
+   "lol_region",
+   "email",
+   "profile"
+  ],
+  "token": "{{ACCESSTOKEN}}"
+ },
+ "idToken": {
+  "expiry": "{{EXPIRY}}",
+  "token": "{{ACCESSTOKEN}}"
+ },
+ "currentAccountId": 1,
+ "currentPlatformId": "{{DEPLOYUP}}",
+ "subject": "{{PUUID}}",
+ "type": "authorized"
+}

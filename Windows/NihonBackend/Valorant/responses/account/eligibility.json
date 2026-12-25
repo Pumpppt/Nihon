@@ -1,0 +1,11 @@
+{
+ "isSuccess": true,
+ "is_success": true,
+ "errorCode": "",
+ "errorMessage": "",
+ "isEligible": true,
+ "is_eligible": true,
+ "eligible": true,
+ "nextChangeTime": 0,
+ "cooldown": 0
+}

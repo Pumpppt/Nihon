@@ -2,81 +2,138 @@ package remoting
 
 import (
 	"encoding/base64"
-	"encoding/json"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"nihon/backend/Valorant/state"
 )
 
-// identity is the account behind one game window. state.State only holds the
-// most recent login, so it cannot be used to tell two open windows apart.
+// identity is the account behind one game window.
 type identity struct {
-	puuid, gn, tl, partyID, ver, region string
-	lvl                                 int
-}
-
-// identify binds a client process to the account that was active the first time
-// it connected, and keeps returning that account afterwards.
-func (srv *Server) identify(remoteAddr string) identity {
-	s := srv.State
-	s.Mu.RLock()
-	active := s.PUUID
-	s.Mu.RUnlock()
-
-	pid := clientPID(remoteAddr)
-	if pid == 0 {
-		return srv.profile(active)
-	}
-	srv.idMu.Lock()
-	puuid, ok := srv.idByPID[pid]
-	if !ok {
-		puuid = active
-		srv.idByPID[pid] = puuid
-	}
-	srv.idMu.Unlock()
-	return srv.profile(puuid)
+	puuid, gn, tl, partyID, ver, region, domain string
+	lvl                                         int
+	account                                     state.Account
 }
 
 func (srv *Server) profile(puuid string) identity {
-	s := srv.State
-	s.Mu.RLock()
-	defer s.Mu.RUnlock()
-	id := identity{puuid: puuid, gn: s.GameName, tl: s.TagLine, partyID: s.PartyID, ver: s.Version, region: s.Region, lvl: s.AccountLevel}
-	if p := s.Profiles[puuid]; puuid != s.PUUID && p != nil {
-		id.gn, id.tl = p.GameName, p.TagLine
+	a := srv.State.Get(puuid)
+	return identity{
+		puuid: a.PUUID, gn: a.GameName, tl: a.TagLine, ver: a.Version, account: a,
+		region: chatRegion, domain: chatDomain, lvl: state.Defaults().Level,
+		partyID: srv.State.PartyID(a.PUUID),
 	}
-	id.partyID = state.PartyID(puuid, s.Version)
-	return id
 }
 
-func (id identity) tokens() (access, entitlements string) {
-	tmp := &state.State{PUUID: id.puuid, GameName: id.gn, TagLine: id.tl, Region: id.region}
-	return tmp.AccessToken(), tmp.EntitlementsToken()
-}
-
-// findProfile looks up an existing player by PUUID or Riot ID. The client may
-// also send a shortened PUUID as the name, with "????" as the tag.
 func (srv *Server) findProfile(targetID, gameName, gameTag string) (identity, bool) {
-	s := srv.State
-	s.Mu.RLock()
-	ids := []string{s.PUUID}
-	for k := range s.Profiles {
-		ids = append(ids, k)
+	a, ok := srv.State.Find(targetID, gameName, gameTag)
+	if !ok {
+		return identity{}, false
 	}
-	s.Mu.RUnlock()
+	return srv.profile(a.PUUID), true
+}
 
-	wantID, wantName := stripPID(targetID), strings.ToLower(strings.TrimSpace(gameName))
-	for _, k := range ids {
-		p := srv.profile(k)
-		switch {
-		case wantID != "" && stripPID(p.puuid) == wantID,
-			wantName != "" && normalizeRiotKey(p.gn, p.tl) == normalizeRiotKey(gameName, gameTag),
-			(gameTag == "" || gameTag == "????") && len(wantName) >= 8 && strings.HasPrefix(stripPID(p.puuid), wantName):
-			return p, true
+// pidOf is replaced in tests, which run every window in one process.
+var pidOf = func(r *http.Request) uint32 { return clientPID(r.RemoteAddr) }
+
+// CallerPUUID names the player behind a request. The client is trusted: its
+// token wins, and the whole window (websocket included) follows that token.
+func (srv *Server) CallerPUUID(r *http.Request) string {
+	pid := pidOf(r)
+	traceRequest(r)
+	// A username sent by the game pins its window to that account, even if it
+	// still holds a token issued before.
+	if name := sentUsername(r); name != "" {
+		puuid := srv.State.Login(name).PUUID
+		srv.pin(pid, puuid)
+		return puuid
+	}
+	if puuid := srv.pinned(pid); puuid != "" {
+		return puuid
+	}
+	if claims, ok := state.ParseToken(r.Header.Get("Authorization")); ok {
+		srv.State.Adopt(claims)
+		srv.bind(pid, claims.Sub)
+		return claims.Sub
+	}
+	if pid == 0 {
+		return srv.State.Active()
+	}
+	srv.idMu.Lock()
+	defer srv.idMu.Unlock()
+	puuid, ok := srv.idByPID[pid]
+	if !ok {
+		puuid = srv.State.Active()
+		srv.idByPID[pid] = puuid
+	}
+	return puuid
+}
+
+func (srv *Server) pin(pid uint32, puuid string) {
+	if pid == 0 {
+		return
+	}
+	srv.idMu.Lock()
+	srv.pins[pid] = puuid
+	srv.idMu.Unlock()
+	srv.bind(pid, puuid)
+}
+
+func (srv *Server) pinned(pid uint32) string {
+	srv.idMu.Lock()
+	defer srv.idMu.Unlock()
+	return srv.pins[pid]
+}
+
+// bind gives a process, and its open websockets, to a player.
+func (srv *Server) bind(pid uint32, puuid string) {
+	if pid == 0 {
+		return
+	}
+	srv.idMu.Lock()
+	changed := srv.idByPID[pid] != puuid
+	srv.idByPID[pid] = puuid
+	srv.idMu.Unlock()
+	if !changed {
+		return
+	}
+	moved := false
+	srv.wampMu.Lock()
+	for c := range srv.wampClients {
+		if c.pid == pid && c.puuid != puuid {
+			c.puuid, moved = puuid, true
 		}
 	}
-	return identity{}, false
+	srv.wampMu.Unlock()
+	if moved {
+		srv.pushSocialWAMPUpdates()
+	}
+}
+
+// owner is the player a websocket currently belongs to.
+func (srv *Server) owner(c *wampClient) string {
+	srv.wampMu.RLock()
+	defer srv.wampMu.RUnlock()
+	return c.puuid
+}
+
+var jwtShape = regexp.MustCompile(`eyJ[\w-]+\.[\w-]+\.[\w-]*`)
+
+// xmppIdentity reads the player from the token sent in an <auth> stanza.
+func (srv *Server) xmppIdentity(stanza string) (state.Account, bool) {
+	token := jwtShape.FindString(stanza)
+	if token == "" { // PLAIN mechanism: base64 of the credentials
+		_, body, _ := strings.Cut(stanza, ">")
+		body, _, _ = strings.Cut(body, "<")
+		raw, _ := base64.StdEncoding.DecodeString(strings.TrimSpace(body))
+		token = jwtShape.FindString(string(raw))
+	}
+	claims, ok := state.ParseToken(token)
+	if !ok {
+		return state.Account{}, false
+	}
+	srv.State.Adopt(claims)
+	return srv.State.Get(claims.Sub), true
 }
 
 func (srv *Server) isOnline(puuid string) bool {
@@ -91,42 +148,17 @@ func (srv *Server) isOnline(puuid string) bool {
 }
 
 func (srv *Server) emitTo(puuid, topic, uri string, data any) {
-	srv.wampMu.RLock()
-	var mine []*wampClient
-	for c := range srv.wampClients {
-		if c.puuid == puuid {
-			mine = append(mine, c)
-		}
-	}
-	srv.wampMu.RUnlock()
-	for _, c := range mine {
-		c.emit(topic, uri, "Update", data)
-	}
-}
-
-// CallerPUUID names the player behind a game-server request: from the access
-// token we issued to them, otherwise from their process.
-func (srv *Server) CallerPUUID(r *http.Request) string {
-	parts := strings.Split(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), ".")
-	if len(parts) == 3 {
-		var claims struct {
-			Sub string `json:"sub"`
-		}
-		if b, err := base64.RawURLEncoding.DecodeString(parts[1]); err == nil && json.Unmarshal(b, &claims) == nil && claims.Sub != "" {
-			return claims.Sub
-		}
-	}
-	return srv.identify(r.RemoteAddr).puuid
+	srv.sendTo(puuid, topic, uri, "Update", data)
 }
 
 // removeFriend ends a friendship on both sides and updates both windows.
-func (srv *Server) removeFriend(puuid, gn, tl, target string) {
+func (srv *Server) removeFriend(puuid, target string) {
 	if target == "" {
 		return
 	}
-	sharedSocialStore.RemoveRequestOrFriend(puuid, gn, tl, target, true)
+	sharedSocialStore.RemoveRequestOrFriend(puuid, "", "", target, true)
 	if other, ok := srv.findProfile(target, "", ""); ok {
-		sharedSocialStore.RemoveRequestOrFriend(other.puuid, other.gn, other.tl, puuid, true)
+		sharedSocialStore.RemoveRequestOrFriend(other.puuid, "", "", puuid, true)
 	}
 	srv.pushSocialWAMPUpdates()
 }

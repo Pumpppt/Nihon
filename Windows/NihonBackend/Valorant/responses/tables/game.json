@@ -1,0 +1,170 @@
+[
+ {
+  "path": "/userinfo",
+  "file": "auth/userinfo.json",
+  "status": 200,
+  "category": "Valorant Auth"
+ },
+ {
+  "path": "/api/v1/config/*",
+  "file": "config/client.json",
+  "status": 200,
+  "category": "Valorant Config"
+ },
+ {
+  "path": "/v1/config/*",
+  "file": "config/shared.json",
+  "status": 200,
+  "category": "Valorant Shared"
+ },
+ {
+  "path": "/v1/content",
+  "file": "content/content.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/content-service/v2/content",
+  "file": "content/content.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/content-service/v3/content",
+  "file": "content/content.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/login-queue/*",
+  "file": "auth/login-queue.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/session/v1/sessions/*",
+  "file": "auth/session.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/session/v2/sessions/*",
+  "file": "auth/session.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/account-xp/v1/players/*",
+  "file": "player/account-xp.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/mass-rewards/v1/players/*",
+  "file": "player/mass-rewards.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/mmr/v1/players/*",
+  "file": "player/mmr.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/restrictions/v3/penalties",
+  "file": "player/penalties.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/daily-ticket/v1/*",
+  "file": "player/daily-ticket.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/match-history/v1/history/*",
+  "file": "player/match-history.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/playerPref/v3/*",
+  "file": "player/preference.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/patch-notes/*",
+  "file": "content/patch-notes.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/news",
+  "file": "content/news.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/v1/news",
+  "file": "content/news.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/content/v1/news",
+  "file": "content/news.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/news/*",
+  "file": "content/news.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/collector/*",
+  "file": "common/ok.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/v1/accounts/*",
+  "file": "common/ok.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/cap/v1/*",
+  "file": "store/cap.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/contracts/v1/item-upgrades*",
+  "file": "contracts/item-upgrades.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/contracts/v2/item-upgrades*",
+  "file": "contracts/item-upgrades.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/pregame/v1/players/*",
+  "file": "player/not-in-match.json",
+  "status": 404,
+  "category": "Valorant"
+ },
+ {
+  "path": "/core-game/v1/players/*",
+  "file": "player/not-in-match.json",
+  "status": 404,
+  "category": "Valorant"
+ }
+]

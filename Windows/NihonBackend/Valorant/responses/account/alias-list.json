@@ -1,0 +1,8 @@
+[
+ {
+  "active": true,
+  "created_datetime": "{{CREATEDMS}}",
+  "game_name": "{{NAME}}",
+  "tag_line": "{{TAG}}"
+ }
+]

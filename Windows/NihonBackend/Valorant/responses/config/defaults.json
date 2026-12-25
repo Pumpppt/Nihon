@@ -1,0 +1,27 @@
+{
+ "gameName": "Player",
+ "region": "eu",
+ "locale": "fr_FR",
+ "country": "fra",
+ "version": "release-01.08-shipping-10-471230",
+ "legacyPrefix": "release-01.08",
+ "branch": "releases/11.02",
+ "vp": 100000,
+ "radianite": 1000,
+ "kingdomCredits": 10000,
+ "level": 100,
+ "xp": 2500,
+ "competitiveTier": 27,
+ "playerCard": "9fb348bc-41a0-91ad-8a3e-818035c4e561",
+ "playerTitle": "d13e579c-435e-44d4-cec2-6eae5a3c5ed4",
+ "gamePod": "aresriot.aws-rclusterprod-euc1-1.eu-gp-frankfurt-1",
+ "chatPort": 5223,
+ "maxPartySize": 10,
+ "createdMs": 1600000000000,
+ "platform": {
+  "platformType": "PC",
+  "platformOS": "Windows",
+  "platformOSVersion": "10.0.26300.1.256.64bit",
+  "platformChipset": "Unknown"
+ }
+}

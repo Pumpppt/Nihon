@@ -1,0 +1,464 @@
+[
+ {
+  "path": "/rso-auth/v1/authorization/userinfo",
+  "file": "auth/userinfo-string.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/rso-auth/v1/userinfo*",
+  "file": "auth/userinfo-jwt.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/rso-auth/v1/authorization/access-token",
+  "file": "auth/access-token.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/rso-auth/v1/authorization",
+  "file": "auth/access-token.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/rso-auth/v2/authorizations*",
+  "file": "auth/authorizations.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/entitlements/v1/token",
+  "file": "auth/entitlements.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-affinity/product/v1/token*",
+  "file": "auth/affinity.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-affinity/product/v2/token*",
+  "file": "auth/affinity.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/system/v1/builds",
+  "file": "client/builds.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/plugin-manager/v1/status",
+  "file": "client/plugin-status.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/plugin-manager/v2/plugins",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/v1/platform-id",
+  "file": "client/platform-id.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/product-session/v1/external-sessions",
+  "file": "client/external-sessions.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/product-session/v1/external-sessions/*",
+  "file": "client/external-session.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/product-session/v1/heartbeat*",
+  "file": "common/empty-object.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/product-session/v2/heartbeat*",
+  "file": "common/empty-object.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/region-locale",
+  "file": "client/region-locale.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/get_region_locale",
+  "file": "client/region-locale.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/product-metadata/v2/region-locale",
+  "file": "client/region-locale.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/app-name",
+  "file": "client/app-name.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/machine-id",
+  "file": "client/machine-id.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/command-line-args",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/ux-state",
+  "file": "client/ux-state.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/rnet-lifecycle/v1/*",
+  "file": "client/ready.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/client-config/v2/namespace/*",
+  "file": "config/client.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/api/v1/config/*",
+  "file": "config/client.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/rnet-product-registry/v4/available-product-locales/*",
+  "file": "client/locales.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riotclient/product-locales/*",
+  "file": "client/product-locales.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/eula/v1/agreement/acceptance",
+  "file": "client/accepted.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/eula/v1/agreement/content",
+  "file": "client/legal.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/eula/v1/privacy-policy/content",
+  "file": "client/legal.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/eula/v1/agreement",
+  "file": "client/eula.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/eula/v1/external-legal-links",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-account/aliases/v1/active",
+  "file": "account/alias-active.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/aliases/v1/active",
+  "file": "account/alias-active.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/aliases/v1/aliases/active",
+  "file": "account/alias-active.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-account/aliases/v1/validity",
+  "file": "account/validity.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-account/aliases/v1/generate-tagline",
+  "file": "account/tagline.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-account/aliases/v1/required",
+  "file": "account/required.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-account/aliases/v1/eligibility",
+  "file": "account/eligibility.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-account/vng/v1/web-url/*",
+  "file": "client/web-url.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/product-integration/v1/app-update/status",
+  "file": "client/app-update.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/session",
+  "file": "chat/session.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/session/state",
+  "file": "chat/session-state.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v2/session/state",
+  "file": "chat/session-state.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/session/platform",
+  "file": "chat/session-platform.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v2/session/platform",
+  "file": "chat/session-platform.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/config",
+  "file": "chat/config.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/errors",
+  "file": "chat/errors.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/settings",
+  "file": "chat/settings.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/device-settings",
+  "file": "chat/settings.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v1/blocked",
+  "file": "chat/blocked.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v2/blocked",
+  "file": "chat/blocked.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v3/blocked",
+  "file": "chat/blocked.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v4/blocked",
+  "file": "chat/blocked.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/chat/v5/blocked",
+  "file": "chat/blocked.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/friends/v1/blocked",
+  "file": "chat/blocked.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/player-preferences/v1/ready*",
+  "file": "common/true.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riot-messaging-service/v1/out-of-sync",
+  "file": "common/empty-object.json",
+  "status": 404,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riot-messaging-service/v1/message/*",
+  "file": "common/empty-object.json",
+  "status": 404,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riot-messaging-service/v1/state",
+  "file": "chat/rms-state.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riot-messaging-service/v1/session",
+  "file": "chat/rms-session.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riot-messaging-service/v1/entitlements",
+  "file": "chat/rms-entitlements.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/anti-addiction/*",
+  "file": "client/anti-addiction.json",
+  "status": 404,
+  "category": "Valorant"
+ },
+ {
+  "path": "/process-control/v1/process",
+  "file": "client/process.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/process-control/*",
+  "file": "common/ok.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/telemetry/*",
+  "file": "common/ok.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/age-restriction/*",
+  "file": "common/ok.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/app-command/*",
+  "file": "common/ok.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/riot-status/*",
+  "file": "client/riot-status.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/voice-chat/v1/sessions*",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/voice-chat/v3/sessions*",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/voice-chat/v1/devices*",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/voice-chat/v2/devices*",
+  "file": "common/empty-array.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/voice-chat/*",
+  "file": "common/empty-object.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/help",
+  "file": "client/help.json",
+  "status": 200,
+  "category": "Valorant"
+ },
+ {
+  "path": "/swagger/v3/openapi.json",
+  "file": "client/help.json",
+  "status": 200,
+  "category": "Valorant"
+ }
+]

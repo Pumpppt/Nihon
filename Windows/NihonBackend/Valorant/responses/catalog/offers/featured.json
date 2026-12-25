@@ -1,0 +1,32 @@
+[
+ {
+  "OfferID": "b3d3ff38-4202-20d8-2f41-c783477e5636",
+  "ItemTypeID": "e7c63390-eda7-46e0-bb7a-a6abdacd2433",
+  "ItemID": "b3d3ff38-4202-20d8-2f41-c783477e5636",
+  "CostVP": 2475
+ },
+ {
+  "OfferID": "d8c9fee3-4e02-bc92-a235-608a556905ae",
+  "ItemTypeID": "e7c63390-eda7-46e0-bb7a-a6abdacd2433",
+  "ItemID": "d8c9fee3-4e02-bc92-a235-608a556905ae",
+  "CostVP": 2475
+ },
+ {
+  "OfferID": "ea65ba94-468d-39a8-5ded-98820d72d19f",
+  "ItemTypeID": "e7c63390-eda7-46e0-bb7a-a6abdacd2433",
+  "ItemID": "ea65ba94-468d-39a8-5ded-98820d72d19f",
+  "CostVP": 2475
+ },
+ {
+  "OfferID": "5c273d0e-47fa-bb8c-d914-728de95da30e",
+  "ItemTypeID": "e7c63390-eda7-46e0-bb7a-a6abdacd2433",
+  "ItemID": "5c273d0e-47fa-bb8c-d914-728de95da30e",
+  "CostVP": 2475
+ },
+ {
+  "OfferID": "f3594bcc-43a9-4a74-8c40-98a4e4a4569a",
+  "ItemTypeID": "e7c63390-eda7-46e0-bb7a-a6abdacd2433",
+  "ItemID": "f3594bcc-43a9-4a74-8c40-98a4e4a4569a",
+  "CostVP": 4950
+ }
+]
