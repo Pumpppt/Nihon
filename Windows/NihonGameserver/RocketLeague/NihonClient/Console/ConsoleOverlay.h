@@ -17,6 +17,8 @@ enum class ConsoleMode : int {
 struct GameCommandEntry {
     std::string Command;
     std::string Desc;
+    bool IsHistory = false;
+    bool IsCVar = false;
 };
 
 class ConsoleOverlay {
@@ -42,10 +44,19 @@ private:
     static void CreateRenderTarget(void* pSwapChain);
     static void CleanupRenderTarget();
     static void RenderUI();
-    static std::vector<GameCommandEntry> GetSuggestions(const std::string& input);
+    static void RenderInputLine(float leftPos, float bottomY, float clipX, float clipY);
+
+    // Exact UE 4.26 UConsole state helpers (caller holds s_Mutex)
+    static void UpdateCompleteIndicesLocked();
+    static void UpdatePrecompletedInputLineLocked();
+    static void SetAutoCompleteFromHistoryLocked();
+    static void SetInputLineFromAutoCompleteLocked();
+    static void DecrementAutoCompleteCursorLocked();
+    static void IncrementAutoCompleteCursorLocked();
+    static void AppendInputTextLocked(const std::string& text);
+    static void ExecuteCurrentInputLocked();
 
     static inline std::atomic<int> s_Mode{ 0 };
-    static inline std::atomic<bool> s_RequestFocus{ false };
     static inline HWND s_GameHwnd = nullptr;
     static inline WNDPROC s_OriginalWndProc = nullptr;
 
@@ -60,11 +71,21 @@ private:
     static inline void* s_RTV = nullptr;
 
     static inline std::mutex s_Mutex;
-    static inline char s_InputBuf[512] = {};
+    // UE 4.26 UConsole state fields
+    static inline std::string s_TypedStr;
+    static inline int s_TypedStrPos = 0;
+    static inline std::string s_PrecompletedInputLine;
+    static inline std::string s_LastAutoCompletedCommand;
+    static inline bool s_AutoCompleteLocked = false;
+    static inline bool s_CaptureKeyInput = false;
+    static inline int s_AutoCompleteIndex = 0;
+    static inline int s_AutoCompleteCursor = 0;
+    static inline int s_SBPos = 0;
+
     static inline std::vector<std::string> s_History;
-    static inline int s_HistoryIdx = -1;
     static inline std::vector<std::string> s_Scrollback;
     static inline std::vector<GameCommandEntry> s_GameCommands;
+    static inline std::vector<GameCommandEntry> s_AutoComplete;
 };
 
 }

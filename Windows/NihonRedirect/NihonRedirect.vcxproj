@@ -94,6 +94,7 @@
     <ClInclude Include="FortniteGame\UEFN\UEFN.h" />
     <ClInclude Include="RocketGame\Hooks.h" />
     <ClInclude Include="ShooterGame\Hooks.h" />
+    <ClInclude Include="ProjectPlaytime\Hooks.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dllmain.cpp" />
@@ -132,6 +133,9 @@
     </ClCompile>
     <ClCompile Include="ShooterGame\Hooks.cpp">
       <ObjectFileName>$(IntDir)ShooterGame\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="ProjectPlaytime\Hooks.cpp">
+      <ObjectFileName>$(IntDir)ProjectPlaytime\</ObjectFileName>
     </ClCompile>
     <ClCompile Include="ThirdParty\zydis\Zydis.c">
       <CompileAs>CompileAsC</CompileAs>

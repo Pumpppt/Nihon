@@ -43,6 +43,7 @@ func NewServer(s *state.State) *Server {
 		pins:          map[uint32]string{},
 	}
 	routes.OnPartyChange = srv.partyChanged
+	routes.OnMatchChange = srv.matchChanged
 	migrateSocial(s, sharedSocialStore)
 	return srv
 }

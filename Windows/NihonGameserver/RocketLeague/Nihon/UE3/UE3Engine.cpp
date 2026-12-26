@@ -106,21 +106,30 @@ bool Engine::ResolveStaticConstructObject() {
             }
         }
     }
-    if (!xrefAddr) return false;
+    if (!xrefAddr) {
+        Logger::Warn("Could not find xref to StaticConstructObjectSafe string (strAddr=0x%llX)",
+                     static_cast<unsigned long long>(strAddr));
+        return false;
+    }
 
     const auto* p = reinterpret_cast<const uint8_t*>(xrefAddr);
     uintptr_t lastCallTarget = 0;
-    for (size_t i = 0; i < 0x100; ++i) {
-        if (p[i] == 0xE8) {
+    for (size_t i = 0; i < 0x180; ++i) {
+        if (p[i] == 0xE8 || p[i] == 0xE9) {
             const int32_t disp = *reinterpret_cast<const int32_t*>(p + i + 1);
             const uintptr_t target = (xrefAddr + i + 5) + disp;
             if (target >= textBase && target < textBase + text.Size) {
                 lastCallTarget = target;
+                if (p[i] == 0xE9) break; // tail-call to StaticConstructObject
             }
         }
         if (p[i] == 0xC3 && lastCallTarget != 0) break;
     }
-    if (!lastCallTarget) return false;
+    if (!lastCallTarget) {
+        Logger::Warn("Could not find StaticConstructObject call near xref RVA 0x%llX",
+                     static_cast<unsigned long long>(xrefAddr - base));
+        return false;
+    }
 
     s_StaticConstructObject = reinterpret_cast<StaticConstructObjectFn>(lastCallTarget);
     Logger::Info("Resolved StaticConstructObject=0x%llX (RVA 0x%llX)",
@@ -201,15 +210,53 @@ bool Engine::IsA(const UObject* obj, const UClass* targetClass) {
     return false;
 }
 
+bool Engine::IsObjectAlive(const UObject* obj) {
+    if (!IsValidPtr(obj) || !s_GObjects || !s_GObjects->IsValid()) return false;
+    if (!Memory::IsReadable(obj, sizeof(UObject))) return false;
+    const int32_t idx = obj->ObjectInternalInteger;
+    if (idx < 0 || idx >= s_GObjects->Num()) return false;
+    if ((*s_GObjects)[idx] != obj) return false;
+    if (!IsValidPtr(obj->Class) || !Memory::IsReadable(obj->Class, sizeof(UClass))) return false;
+    return true;
+}
+
+bool Engine::IsActorValid(const UObject* actor) {
+    if (!IsObjectAlive(actor)) return false;
+    // UActor::bDeleteMe is at +0xF8, BitMask=0x10 (verified from Engine_classes.hpp).
+    const auto* bytes = reinterpret_cast<const uint8_t*>(actor);
+    if (!Memory::IsReadable(bytes + 0xF8, sizeof(uint32_t))) return false;
+    const uint32_t actorFlags = *reinterpret_cast<const uint32_t*>(bytes + 0xF8);
+    if ((actorFlags & 0x10u) != 0) return false; // bDeleteMe
+    const std::string name = GetObjectName(actor);
+    if (name.empty() || name.rfind("Default__", 0) == 0) return false;
+    if (name.find("Archetype") != std::string::npos) return false;
+    return true;
+}
+
 UObject* Engine::FindLiveInstanceOfClass(const char* className) {
     UClass* targetCls = FindClass(className);
     if (!targetCls || !s_GObjects || !s_GObjects->IsValid()) return nullptr;
-    for (int32_t i = 0; i < s_GObjects->Num(); ++i) {
+    for (int32_t i = s_GObjects->Num() - 1; i >= 0; --i) {
         UObject* obj = (*s_GObjects)[i];
         if (!IsValidPtr(obj)) continue;
         if (!IsA(obj, targetCls)) continue;
         const std::string name = GetObjectName(obj);
-        if (name.rfind("Default__", 0) == 0) continue;
+        if (name.empty() || name.rfind("Default__", 0) == 0) continue;
+        if (name.find("Archetype") != std::string::npos) continue;
+        return obj;
+    }
+    return nullptr;
+}
+
+UObject* Engine::FindNewestLiveActorOfClass(const char* className, const UObject* excludeObj) {
+    UClass* targetCls = FindClass(className);
+    if (!targetCls || !s_GObjects || !s_GObjects->IsValid()) return nullptr;
+    for (int32_t i = s_GObjects->Num() - 1; i >= 0; --i) {
+        UObject* obj = (*s_GObjects)[i];
+        if (!obj || obj == excludeObj) continue;
+        if (!IsValidPtr(obj)) continue;
+        if (!IsA(obj, targetCls)) continue;
+        if (!IsActorValid(obj)) continue;
         return obj;
     }
     return nullptr;

@@ -45,6 +45,28 @@ struct ServerSettings {
     bool Ranked = false;
     bool StartWithOnePlayer = true;
     bool FillWithAI = true;
+    int PreferredTeam = -1; // -1 = Auto, 0 = Blue, 1 = Orange
+    char DefaultBotName[64] = {};
+};
+
+struct MatchPlayerInfo {
+    uintptr_t PriPtr = 0;
+    std::string Name;
+    int TeamIndex = -1; // 0 = Blue, 1 = Orange, -1 = Unassigned/Spectator
+    bool IsBot = false;
+    int Score = 0;
+    int Goals = 0;
+};
+
+struct MatchTeamsSnapshot {
+    bool InMatch = false;
+    bool MatchStarted = false;
+    std::string StateName;
+    std::string BlueName = "Blue";
+    std::string OrangeName = "Orange";
+    int BlueScore = 0;
+    int OrangeScore = 0;
+    std::vector<MatchPlayerInfo> Players;
 };
 
 struct DynamicCatalog {

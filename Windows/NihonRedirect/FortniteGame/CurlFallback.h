@@ -37,6 +37,7 @@ namespace Nihon
         {
             ModuleGame = 0,
             ModuleEos = 1,
+            ModuleSteam = 2,
             ModuleAny = -1
         };
 

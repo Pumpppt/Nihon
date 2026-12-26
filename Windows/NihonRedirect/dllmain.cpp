@@ -12,6 +12,7 @@
 #include "FortniteGame/UEFN/UEFN.h"
 #include "RocketGame/Hooks.h"
 #include "ShooterGame/Hooks.h"
+#include "ProjectPlaytime/Hooks.h"
 
 namespace
 {
@@ -61,6 +62,8 @@ namespace
             Nihon::RocketGame::Init();
         else if (Nihon::Options::RedType == Nihon::RedirectType::Valorant)
             Nihon::ShooterGame::Init();
+        else if (Nihon::Options::RedType == Nihon::RedirectType::ProjectPlaytime)
+            Nihon::ProjectPlaytime::Init();
         else
             Nihon::Hooks::Init();
 

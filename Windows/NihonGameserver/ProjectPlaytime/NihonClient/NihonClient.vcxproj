@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{E5F6A702-2002-4B89-9A10-000000000002}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>NihonClientProjectPlaytime</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>NihonClient</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Label="UserMacros">
+    <PlaytimeSDKRoot>..\4.27.2-18319896+++UE4+Release-4.27-Playtime_Multiplayer\CppSDK</PlaytimeSDKRoot>
+    <ImGuiRoot>..\..\Valorant\NihonClient\ThirdParty\imgui</ImGuiRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(ProjectDir)bin\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>NihonClient</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(ProjectDir)bin\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>NihonClient</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <PreBuildEvent>
+      <Command>if not exist "$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend" mkdir "$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend" &amp;&amp; cd /d "$(ProjectDir)..\..\..\NihonBackend" &amp;&amp; set CGO_ENABLED=0&amp;&amp; set GOOS=windows&amp;&amp; set GOARCH=amd64&amp;&amp; go build -o "$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend\NihonBackend.exe" .</Command>
+    </PreBuildEvent>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\..\NihonRedirect\EmbeddedBackend;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>NIHON_PLAYTIME_BUILD;NIHON_CLIENT_BUILD;_DEBUG;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(PlaytimeSDKRoot);$(ImGuiRoot);$(ProjectDir)..\..\..\NihonRedirect;$(ProjectDir)..\..\..\NihonRedirect\ThirdParty\zydis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>NIHON_PLAYTIME_BUILD;NIHON_CLIENT_BUILD;NDEBUG;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(PlaytimeSDKRoot);$(ImGuiRoot);$(ProjectDir)..\..\..\NihonRedirect;$(ProjectDir)..\..\..\NihonRedirect\ThirdParty\zydis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="Core\Logger.h" />
+    <ClInclude Include="Core\Memory.h" />
+    <ClInclude Include="Console\ConsoleOverlay.h" />
+    <ClInclude Include="Console\ConsoleUnlocker.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- NihonRedirect + Embedded Backend + SteamAPI Emulator -->
+    <ClCompile Include="..\..\..\NihonRedirect\dllmain.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\CrashReporter\Private\CrashReporter.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\BackendLoader.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\CertHooks.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\GameserverBridge.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Options.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Patchfinder.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Redirection.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Dumper.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\Unreal.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\pch.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\FortniteGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectFN\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\FortniteGame\UEFN\UEFN.cpp">
+      <ObjectFileName>$(IntDir)RedirectUEFN\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\ProjectPlaytime\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectPlaytime\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\RocketGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectRL\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\ShooterGame\Hooks.cpp">
+      <ObjectFileName>$(IntDir)RedirectSG\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\ThirdParty\zydis\Zydis.c">
+      <CompileAs>CompileAsC</CompileAs>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <ConformanceMode>false</ConformanceMode>
+    </ClCompile>
+    <!-- Project Playtime UE 4.27 SDK Core -->
+    <ClCompile Include="$(PlaytimeSDKRoot)\SDK\Basic.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(PlaytimeSDKRoot)\SDK\CoreUObject_functions.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(PlaytimeSDKRoot)\SDK\Engine_functions.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <!-- Console Unlocker & ImGui Overlay -->
+    <ClCompile Include="Console\ConsoleUnlocker.cpp" />
+    <ClCompile Include="Console\ConsoleOverlay.cpp" />
+    <ClCompile Include="$(ImGuiRoot)\imgui.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(ImGuiRoot)\imgui_draw.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(ImGuiRoot)\imgui_tables.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(ImGuiRoot)\imgui_widgets.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(ImGuiRoot)\imgui_impl_dx11.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(ImGuiRoot)\imgui_impl_win32.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="NihonClient.ini" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\..\..\NihonRedirect\EmbeddedBackend\BackendResource.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

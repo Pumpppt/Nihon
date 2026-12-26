@@ -101,5 +101,47 @@
       "/contracts/",
       "/personalization/"
     ]
+  },
+  "projectplaytime": {
+    "steamAppId": "1961460",
+    "autoLoadSteam": true,
+    "redirectHosts": [
+      "emob.dev",
+      "api.emob.dev",
+      "epicgames.dev",
+      "epicgames.com",
+      "playfabapi.com",
+      "steampowered.com",
+      "mobentertainment.com",
+      "mobgames.com"
+    ],
+    "redirectPaths": [
+      "/users/",
+      "/users",
+      "/shoppy",
+      "/toy-boxes/",
+      "/health",
+      "/auth/",
+      "/epic/",
+      "/sdk/",
+      "/matchmaking/",
+      "/lobby/",
+      "/ecom/",
+      "/friends/",
+      "/presence/",
+      "/telemetry/",
+      "/Client/",
+      "/api/"
+    ],
+    "redirectPathsDev": [
+      "/users/",
+      "/shoppy",
+      "/toy-boxes/",
+      "/health",
+      "/auth/",
+      "/epic/",
+      "/sdk/",
+      "/Client/"
+    ]
   }
 }

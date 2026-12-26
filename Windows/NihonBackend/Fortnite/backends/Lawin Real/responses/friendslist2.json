@@ -1,0 +1,38 @@
+{
+  "friends": [
+    {
+      "accountId": "moustique",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-12-15T18:47:35.825Z"
+    },
+    {
+      "accountId": "host",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-12-15T18:47:36.307Z"
+    },
+    {
+      "accountId": "Player",
+      "groups": [],
+      "mutual": 0,
+      "alias": "",
+      "note": "",
+      "favorite": false,
+      "created": "2026-12-19T10:57:32.828Z"
+    }
+  ],
+  "incoming": [],
+  "outgoing": [],
+  "suggested": [],
+  "blocklist": [],
+  "settings": {
+    "acceptInvites": "public"
+  }
+}

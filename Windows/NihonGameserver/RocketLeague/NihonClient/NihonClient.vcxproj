@@ -102,6 +102,9 @@
     <ClCompile Include="..\..\..\NihonRedirect\Engine\BackendLoader.cpp">
       <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
     </ClCompile>
+    <ClCompile Include="..\..\..\NihonRedirect\Engine\CertHooks.cpp">
+      <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\NihonRedirect\Engine\GameserverBridge.cpp">
       <ObjectFileName>$(IntDir)Redirect\</ObjectFileName>
     </ClCompile>

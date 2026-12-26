@@ -46,6 +46,13 @@ func (srv *Server) handlePostChatMessage(r *http.Request, puuid, defaultCID stri
 		for _, id := range state.PartyMembers(stripPID(cid)) {
 			targets[id] = cid
 		}
+	case strings.Contains(cid, "@ares-pregame"), strings.Contains(cid, "@ares-coregame"):
+		room := stripPID(cid)
+		room = strings.TrimSuffix(room, "-blue")
+		room = strings.TrimSuffix(room, "-red")
+		for _, id := range routes.ActiveMatchPlayers(room) {
+			targets[id] = cid
+		}
 	case !strings.Contains(cid, "@ares-"):
 		kind = "chat"
 		if other, ok := srv.findProfile(cid, "", ""); ok {

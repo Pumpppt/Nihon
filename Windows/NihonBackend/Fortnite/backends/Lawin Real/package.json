@@ -1,0 +1,35 @@
+{
+  "name": "lawinserver",
+  "version": "1.0.0",
+  "description": "A fortnite backend which supports both BR and STW for every single fortnite build.",
+  "main": "index.js",
+  "dependencies": {
+    "axios": "1.22.0",
+    "express": "4.22.3",
+    "ini": "7.0.0",
+    "uuid": "11.1.1",
+    "ws": "8.23.1",
+    "xml-parser": "1.2.1",
+    "xmlbuilder": "15.1.1"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lawin0129/LawinServer.git"
+  },
+  "keywords": [
+    "fortnite",
+    "backend",
+    "node",
+    "server"
+  ],
+  "author": "Lawin0129",
+  "license": "GPL-3.0",
+  "bugs": {
+    "url": "https://github.com/Lawin0129/LawinServer/issues"
+  },
+  "homepage": "https://github.com/Lawin0129/LawinServer#readme"
+}

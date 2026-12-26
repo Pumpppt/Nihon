@@ -17,7 +17,7 @@ var playerPath = regexp.MustCompile(`/(?:players|sessions|wallet|storefront|hist
 var table = sync.OnceValue(func() responses.Table { return responses.LoadTable("tables/game.json") })
 
 // handlers answer the requests that depend on saved data.
-var handlers = []func(*request) (key, category string, ok bool){handleParty, handleStore, handlePlayer, handleContracts}
+var handlers = []func(*request) (key, category string, ok bool){handleGameserver, handleParty, handleStore, handlePlayer, handleContracts}
 
 func RouteHTTP(s *state.State, w http.ResponseWriter, r *http.Request) (catalogKey, category string, handled bool) {
 	p := r.URL.Path

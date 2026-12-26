@@ -19,6 +19,7 @@ import (
 	"unsafe"
 
 	fortnite "nihon/backend/Fortnite"
+	projectplaytime "nihon/backend/ProjectPlaytime"
 	rocketleague "nihon/backend/RocketLeague"
 	rlprofile "nihon/backend/RocketLeague/profile"
 	rlresp "nihon/backend/RocketLeague/responses"
@@ -36,6 +37,9 @@ var fortniteIconPNG []byte
 
 //go:embed assets/rocketleague.png
 var rocketLeagueIconPNG []byte
+
+//go:embed assets/playtime.ico
+var playtimeIconICO []byte
 
 //go:embed assets/nihon_image.png
 var nihonNewsPNG []byte
@@ -56,6 +60,7 @@ var (
 	rl              = rocketleague.NewBackend()
 	fn              = fortnite.NewBackend()
 	val             = valorant.NewBackend()
+	ppt             = projectplaytime.NewBackend()
 	loggedClientsMu sync.Mutex
 	loggedClients   = map[string]bool{}
 )
@@ -187,19 +192,30 @@ func buildEndpointsList() []dashboardEndpoint {
 	}
 	s.Mu.RUnlock()
 
-	out = append(out, dashboardEndpoint{
-		Method:      "GET",
-		Path:        "/fortnite/api/v2/versioncheck/Windows",
-		Service:     "Fortnite",
-		Game:        "fortnite",
-		Description: "Fortnite backend route placeholder",
-	})
+	for _, ep := range fortnite.EndpointsCatalog() {
+		out = append(out, dashboardEndpoint{
+			Method:      ep.Method,
+			Path:        ep.Path,
+			Service:     ep.Service,
+			Game:        "fortnite",
+			Description: ep.Description,
+		})
+	}
 	for _, ep := range valorant.EndpointsCatalog() {
 		out = append(out, dashboardEndpoint{
 			Method:      ep.Method,
 			Path:        ep.Path,
 			Service:     ep.Service,
 			Game:        "valorant",
+			Description: ep.Description,
+		})
+	}
+	for _, ep := range projectplaytime.EndpointsCatalog() {
+		out = append(out, dashboardEndpoint{
+			Method:      ep.Method,
+			Path:        ep.Path,
+			Service:     ep.Service,
+			Game:        "projectplaytime",
 			Description: ep.Description,
 		})
 	}
@@ -211,15 +227,27 @@ func buildHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 
-		if strings.HasPrefix(path, "/ws") && strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+		if strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
 			fullURL := r.URL.RequestURI()
-			logRequestLine("WSS", fullURL, http.StatusSwitchingProtocols, true)
-			if strings.HasPrefix(path, "/ws/eos/") {
-				rlresp.HandleEOSStompWebSocket(s, w, r)
+			if path == "/ws/fortnite/matchmaker" || strings.HasPrefix(r.Header.Get("Authorization"), "Epic-Signed") {
+				logRequestLine("WSS", fullURL, http.StatusSwitchingProtocols, true)
+				fn.HandleMatchmakerWS(w, r)
 				return
 			}
-			rl.HandleWebSocket(w, r)
-			return
+			if path == "/ws/fortnite/xmpp" || strings.Contains(strings.ToLower(r.Header.Get("Sec-WebSocket-Protocol")), "xmpp") {
+				logRequestLine("WSS", fullURL, http.StatusSwitchingProtocols, true)
+				fn.HandleXMPPWS(w, r)
+				return
+			}
+			if strings.HasPrefix(path, "/ws") {
+				logRequestLine("WSS", fullURL, http.StatusSwitchingProtocols, true)
+				if strings.HasPrefix(path, "/ws/eos/") {
+					rlresp.HandleEOSStompWebSocket(s, w, r)
+					return
+				}
+				rl.HandleWebSocket(w, r)
+				return
+			}
 		}
 
 		switch path {
@@ -242,6 +270,11 @@ func buildHandler() http.Handler {
 			w.Header().Set("Content-Type", "image/png")
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(rocketLeagueIconPNG)
+			return
+		case "/__nihon/playtime.ico":
+			w.Header().Set("Content-Type", "image/x-icon")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(playtimeIconICO)
 			return
 		case "/__nihon/nihon_image.png", "/SpecialEvent/Images/Nihon/nihon_image.png":
 			w.Header().Set("Content-Type", "image/png")
@@ -288,13 +321,12 @@ func buildHandler() http.Handler {
 					val.State.SetProfile(req.GameName, req.TagLine, req.PUUID)
 				}
 			}
-			val.State.Mu.RLock()
+			a := val.State.Get(val.State.Active())
 			resp := map[string]any{
-				"gameName": val.State.GameName,
-				"tagLine":  val.State.TagLine,
-				"puuid":    val.State.PUUID,
+				"gameName": a.GameName,
+				"tagLine":  a.TagLine,
+				"puuid":    a.PUUID,
 			}
-			val.State.Mu.RUnlock()
 			rlresp.WriteJSON(w, http.StatusOK, resp)
 			return
 		case "/api/dashboard/profile":
@@ -338,6 +370,7 @@ func buildHandler() http.Handler {
 					}
 					if req.UnlockAll != nil {
 						s.Cosmetics.UnlockAll = *req.UnlockAll
+						ppt.SetUnlockAll(*req.UnlockAll)
 					}
 					if req.PassTier != nil && *req.PassTier >= 1 {
 						s.RocketPass.Tier = *req.PassTier
@@ -345,7 +378,11 @@ func buildHandler() http.Handler {
 					if req.Credits != nil && *req.Credits >= 0 {
 						s.Cosmetics.Credits = *req.Credits
 					}
+					fnDisplayName := s.Profile.DisplayName
 					s.Mu.Unlock()
+					if fnDisplayName != "" {
+						fn.Store.SetDefaultProfile(fnDisplayName, "")
+					}
 				}
 				snap := s.Snapshot()
 				if assignedAccountID != "" {
@@ -376,11 +413,23 @@ func buildHandler() http.Handler {
 			dn := s.Profile.DisplayName
 			s.Mu.RUnlock()
 			logClientConnected(dn, detectGameFromRequest(r))
+		} else if (path == "/account/api/oauth/token" || (path == "/epic/oauth/v2/token" && category == "Fortnite Auth v2")) && rec.status == http.StatusOK {
+			fn.Store.Mu.Lock()
+			dn := fn.Store.DefaultAccountLocked().DisplayName
+			fn.Store.Mu.Unlock()
+			logClientConnected(dn, "Fortnite")
+		} else if strings.HasPrefix(category, "ProjectPlaytime") && rec.status == http.StatusOK {
+			if dn := ppt.State.ActiveUsername(); dn != "" {
+				logClientConnected(dn, "ProjectPlaytime")
+			}
 		}
 	})
 }
 
 func routeRequest(w http.ResponseWriter, r *http.Request) (catalogKey, category string) {
+	if key, cat, ok := ppt.RouteHTTP(w, r); ok {
+		return key, cat
+	}
 	if key, cat, ok := fn.RouteHTTP(w, r); ok {
 		return key, cat
 	}
@@ -420,6 +469,7 @@ func StartServer(port int) (int, error) {
 
 	boundAddr := listener.Addr().String()
 	rl.Store.SetBoundAddr(boundAddr)
+	fn.SetBoundAddr(boundAddr)
 
 	server = &http.Server{
 		Addr:              boundAddr,
@@ -468,6 +518,8 @@ func main() {
 		rl.Store.Mu.Lock()
 		rl.Store.Profile.DisplayName = *displayName
 		rl.Store.Mu.Unlock()
+		fn.Store.SetDefaultProfile(*displayName, "")
+		ppt.SetUsername(*displayName)
 	}
 
 	bound, err := StartServer(*port)
@@ -495,10 +547,10 @@ func main() {
 			rlprofile.ConsoleSegment{Text: fmt.Sprintf(" Riot Client remoting (HTTPS/WSS) on %d.", valBound)},
 		)
 	}
-	fmt.Printf("%s[INFO]%s The backend supports Fortnite, Rocket League, and Valorant at the same time.\n", ansiCyan, ansiReset)
+	fmt.Printf("%s[INFO]%s The backend supports Fortnite, Rocket League, Valorant, and Project Playtime at the same time.\n", ansiCyan, ansiReset)
 	rl.Store.AddConsoleLine(
 		rlprofile.ConsoleSegment{Text: "[INFO]", Color: "cyan"},
-		rlprofile.ConsoleSegment{Text: " The backend supports Fortnite, Rocket League, and Valorant at the same time."},
+		rlprofile.ConsoleSegment{Text: " The backend supports Fortnite, Rocket League, Valorant, and Project Playtime at the same time."},
 	)
 
 	sig := make(chan os.Signal, 1)

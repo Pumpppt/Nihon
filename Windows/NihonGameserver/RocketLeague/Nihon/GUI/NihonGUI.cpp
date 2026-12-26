@@ -65,6 +65,12 @@ const ImVec4 kText       = Hex(0xFFFFFF);
 const ImVec4 kDim        = Hex(0xFFFFFF);
 const ImVec4 kGood       = Hex(0x3DDC84);
 const ImVec4 kWarn       = Hex(0xFFC107);
+const ImVec4 kBlue       = Hex(0x4EA1FF);
+const ImVec4 kBlueBg     = Hex(0x2563EB, 0.35f);
+const ImVec4 kBlueBgHi   = Hex(0x2563EB, 0.50f);
+const ImVec4 kOrange     = Hex(0xFF9F43);
+const ImVec4 kOrangeBg   = Hex(0xEA580C, 0.35f);
+const ImVec4 kOrangeBgHi = Hex(0xEA580C, 0.50f);
 
 constexpr float kW           = 960.0f;
 constexpr float kH           = 560.0f;
@@ -102,11 +108,12 @@ enum Sub {
     SubServer,
     SubArena,
     SubPlaylist,
+    SubTeams,
     SubConsole,
     SubSettings,
     SubCount
 };
-const char* kSubNames[SubCount] = { "SERVER", "ARENA", "PLAYLIST", "CONSOLE", "SETTINGS" };
+const char* kSubNames[SubCount] = { "SERVER", "ARENA", "PLAYLIST", "TEAMS", "CONSOLE", "SETTINGS" };
 
 int g_tab = 0;
 int g_sub = SubServer;
@@ -469,7 +476,7 @@ int SubPills() {
         ImGui::PushStyleColor(ImGuiCol_Button, active ? kPillOn : kGlass);
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, active ? kPillOnHi : kGlassHi);
         ImGui::PushStyleColor(ImGuiCol_Text, active ? Hex(0xFFFFFF) : kTabIdle);
-        if (ImGui::Button(kSubNames[i], ImVec2(S(122.0f), S(34.0f))) && !active)
+        if (ImGui::Button(kSubNames[i], ImVec2(S(112.0f), S(34.0f))) && !active)
             clicked = i;
         ImGui::PopStyleColor(3);
 
@@ -970,6 +977,190 @@ void PagePlaylist() {
     EndCard();
 }
 
+void PageTeams() {
+    auto& cfg = GameServer::Settings();
+    const MatchTeamsSnapshot snap = GameServer::GetTeamsSnapshot();
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+
+    static uintptr_t s_RenamingPri = 0;
+    static char s_RenameBuf[64] = "";
+
+    // Top control bar: Pre-match Player Team selection & Bot Username rename
+    BeginCard("##teams_top", "TEAM & BOT CONTROLS", ImVec2(avail.x, 0), true);
+    {
+        const float halfW = std::floor((ImGui::GetContentRegionAvail().x - S(kGap)) * 0.5f);
+
+        // Left: Choose which team the player joins (before or during match)
+        ImGui::BeginGroup();
+        Label("Player Team (Pre-Match / Auto-Assign)");
+        auto teamPill = [&](const char* label, int val, const ImVec4& colOn, const ImVec4& colHi) {
+            const bool active = (cfg.PreferredTeam == val);
+            ImGui::PushStyleColor(ImGuiCol_Button, active ? colOn : kGlass);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, active ? colHi : kGlassHi);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, active ? colHi : kGlassDown);
+            if (ImGui::Button(label, ImVec2(S(96.0f), S(32.0f)))) {
+                cfg.PreferredTeam = val;
+            }
+            ImGui::PopStyleColor(3);
+        };
+        teamPill("Auto", -1, kPillOn, kPillOnHi);
+        ImGui::SameLine(0, S(6));
+        teamPill("Blue", 0, kBlueBg, kBlueBgHi);
+        ImGui::SameLine(0, S(6));
+        teamPill("Orange", 1, kOrangeBg, kOrangeBgHi);
+        ImGui::EndGroup();
+
+        ImGui::SameLine(halfW + S(kGap));
+
+        // Right: Bot username rename control
+        ImGui::BeginGroup();
+        Label("Bot Username");
+        const float rightAvail = ImGui::GetContentRegionAvail().x;
+        ImGui::SetNextItemWidth((std::max)(S(120.0f), rightAvail - S(132.0f)));
+        const bool enterBot = ImGui::InputTextWithHint("##bot_name_global", "Custom bot name...", cfg.DefaultBotName, sizeof(cfg.DefaultBotName), ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine(0, S(6));
+        if (!snap.InMatch || cfg.DefaultBotName[0] == '\0') ImGui::BeginDisabled();
+        if ((enterBot || Button("Rename Bots", true, S(124.0f))) && cfg.DefaultBotName[0] != '\0' && snap.InMatch) {
+            GameServer::RenameAllBots(cfg.DefaultBotName);
+        }
+        if (!snap.InMatch || cfg.DefaultBotName[0] == '\0') ImGui::EndDisabled();
+        ImGui::EndGroup();
+    }
+    EndCard();
+
+    ImGui::Dummy(ImVec2(0, S(6)));
+
+    // Side-by-side Blue (Team 0) and Orange (Team 1) cards
+    const ImVec2 rem = ImGui::GetContentRegionAvail();
+    const float cardW = std::floor((rem.x - S(kGap)) * 0.5f);
+
+    auto drawTeamCard = [&](const char* cardId, int teamIdx, const std::string& teamName, int score,
+                            const ImVec4& accentCol, const ImVec4& btnBg, const ImVec4& btnHi) {
+        char titleBuf[96];
+        sprintf_s(titleBuf, "%s  —  SCORE: %d", teamName.c_str(), score);
+
+        BeginCard(cardId, titleBuf, ImVec2(teamIdx == 0 ? cardW : 0.0f, rem.y));
+        {
+            // Goal controls (only enabled after match has started)
+            const bool canAddGoals = snap.InMatch && snap.MatchStarted;
+            if (!canAddGoals) ImGui::BeginDisabled();
+            ImGui::PushStyleColor(ImGuiCol_Button, btnBg);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, btnHi);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, btnHi);
+            if (ImGui::Button("+1 Goal", ImVec2(S(105.0f), S(30.0f)))) {
+                GameServer::AddTeamGoal(teamIdx, 1);
+            }
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine(0, S(6));
+            if (ImGui::Button("-1", ImVec2(S(46.0f), S(30.0f)))) {
+                GameServer::AddTeamGoal(teamIdx, -1);
+            }
+            if (!canAddGoals) {
+                ImGui::EndDisabled();
+                ImGui::SameLine(0, S(10));
+                Hint(snap.InMatch ? "Waiting for kickoff..." : "Start match to add goals");
+            }
+
+            ImGui::Dummy(ImVec2(0, S(6)));
+            ImGui::Separator();
+            ImGui::Dummy(ImVec2(0, S(4)));
+
+            ImGui::BeginChild(teamIdx == 0 ? "##blue_roster" : "##orange_roster", ImVec2(0, 0), 0);
+            int count = 0;
+            for (const auto& p : snap.Players) {
+                if (p.TeamIndex != teamIdx) continue;
+                ++count;
+
+                ImGui::PushID(static_cast<int>(p.PriPtr & 0x7FFFFFFF));
+                if (p.IsBot) {
+                    ImGui::TextColored(kWarn, "[BOT]");
+                    ImGui::SameLine(0, S(6));
+                }
+                ImGui::TextColored(accentCol, "%s", p.Name.c_str());
+
+                const float rightEdge = ImGui::GetContentRegionAvail().x;
+                const float moveW = S(78.0f);
+                const float renW = p.IsBot ? S(72.0f) : 0.0f;
+                const float totalBtns = moveW + (p.IsBot ? (renW + S(6.0f)) : 0.0f);
+                ImGui::SameLine((std::max)(ImGui::GetCursorPosX() + S(8.0f), rightEdge - totalBtns));
+
+                if (p.IsBot) {
+                    if (ImGui::Button("Rename", ImVec2(renW, S(26.0f)))) {
+                        s_RenamingPri = p.PriPtr;
+                        strncpy_s(s_RenameBuf, p.Name.c_str(), sizeof(s_RenameBuf) - 1);
+                    }
+                    ImGui::SameLine(0, S(6));
+                }
+
+                const int otherTeam = (teamIdx == 0) ? 1 : 0;
+                if (ImGui::Button(otherTeam == 0 ? "-> Blue" : "-> Orange", ImVec2(moveW, S(26.0f)))) {
+                    GameServer::SetPlayerTeam(p.PriPtr, otherTeam);
+                }
+
+                // Inline bot rename editor when this bot is selected
+                if (p.IsBot && s_RenamingPri == p.PriPtr) {
+                    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - S(130.0f));
+                    const bool enter = ImGui::InputTextWithHint("##bot_ren_in", "New bot name...", s_RenameBuf, sizeof(s_RenameBuf), ImGuiInputTextFlags_EnterReturnsTrue);
+                    ImGui::SameLine(0, S(6));
+                    if ((enter || ImGui::Button("Save", ImVec2(S(58.0f), S(26.0f)))) && s_RenameBuf[0] != '\0') {
+                        GameServer::RenameBot(p.PriPtr, s_RenameBuf);
+                        s_RenamingPri = 0;
+                    }
+                    ImGui::SameLine(0, S(4));
+                    if (ImGui::Button("X", ImVec2(S(30.0f), S(26.0f)))) {
+                        s_RenamingPri = 0;
+                    }
+                }
+                ImGui::PopID();
+            }
+
+            if (count == 0) {
+                if (!snap.InMatch) {
+                    if (cfg.PreferredTeam == teamIdx) {
+                        ImGui::TextColored(accentCol, "You (assigned on join)");
+                    } else {
+                        Hint("No players yet (match not started)");
+                    }
+                } else {
+                    Hint("Empty");
+                }
+            }
+
+            // Show unassigned/spectating players on the Blue card bottom so they can be placed on either team
+            if (teamIdx == 0) {
+                bool hasUnassigned = false;
+                for (const auto& p : snap.Players) {
+                    if (p.TeamIndex != 0 && p.TeamIndex != 1) {
+                        if (!hasUnassigned) {
+                            ImGui::Dummy(ImVec2(0, S(8)));
+                            ImGui::Separator();
+                            Label("Unassigned / Spectating");
+                            hasUnassigned = true;
+                        }
+                        ImGui::PushID(static_cast<int>(p.PriPtr & 0x7FFFFFFF));
+                        ImGui::TextUnformatted(p.Name.c_str());
+                        ImGui::SameLine();
+                        if (ImGui::Button("Blue", ImVec2(S(54.0f), S(24.0f)))) {
+                            GameServer::SetPlayerTeam(p.PriPtr, 0);
+                        }
+                        ImGui::SameLine(0, S(4));
+                        if (ImGui::Button("Orange", ImVec2(S(64.0f), S(24.0f)))) {
+                            GameServer::SetPlayerTeam(p.PriPtr, 1);
+                        }
+                        ImGui::PopID();
+                    }
+                }
+            }
+            ImGui::EndChild();
+        }
+        EndCard();
+    };
+
+    drawTeamCard("##team_blue", 0, snap.BlueName.empty() ? "BLUE" : snap.BlueName, snap.BlueScore, kBlue, kBlueBg, kBlueBgHi);
+    ImGui::SameLine(0, S(kGap));
+    drawTeamCard("##team_orange", 1, snap.OrangeName.empty() ? "ORANGE" : snap.OrangeName, snap.OrangeScore, kOrange, kOrangeBg, kOrangeBgHi);
+}
+
 void PageConsole() {
     static char cmdBuf[512] = "";
     const ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -1309,6 +1500,7 @@ DWORD WINAPI NihonGUI::GuiThread(LPVOID) {
                 case SubServer:   PageServer();   break;
                 case SubArena:    PageArena();    break;
                 case SubPlaylist: PagePlaylist(); break;
+                case SubTeams:    PageTeams();    break;
                 case SubConsole:  PageConsole();  break;
                 case SubSettings: PageSettings(); break;
                 }

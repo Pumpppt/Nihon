@@ -3,10 +3,12 @@
 #include "ServerConfig.h"
 #include <Windows.h>
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 #include <queue>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace NihonGS {
 
@@ -34,9 +36,34 @@ public:
     static void QueueCommand(const std::wstring& cmd);
     static void QueueCommandUtf8(const std::string& cmd);
 
+    // Teams, goals, and bot renaming (thread-safe, executed on GameThread)
+    static MatchTeamsSnapshot GetTeamsSnapshot();
+    static void SetPlayerTeam(uintptr_t priPtr, int teamIndex);
+    static void AddTeamGoal(int teamIndex, int delta);
+    static void RenameBot(uintptr_t priPtr, const std::string& newName);
+    static void RenameAllBots(const std::string& baseName);
+
     static std::string LastLaunchedURL();
 
 private:
+    enum class PendingActionType {
+        StartMatch,
+        ReturnToMenu,
+        ForceStart,
+        SetPlayerTeam,
+        AddTeamGoal,
+        RenameBot,
+        RenameAllBots
+    };
+
+    struct PendingAction {
+        PendingActionType Type;
+        uintptr_t TargetPtr = 0;
+        int IntArg = 0;
+        int IntArg2 = 0;
+        std::string StrArg;
+    };
+
     static DWORD WINAPI WorkerThread(LPVOID param);
     static void DiscoverCatalog();
     static bool InstallViewportHook(void* viewportObj);
@@ -48,7 +75,10 @@ private:
     static void HookedMatchTypePE(void* obj, void* func, void* parms, void* result);
     static void ExecuteOnGameThread(void* viewportObj, const std::wstring& cmd);
     static void DestroyLocalPlayerOnGameThread(void* viewportObj);
+    static void ProcessPendingActionsOnGameThread(void* viewportObj);
     static void ConfigureMatchOnGameThread();
+    static void UpdateTeamsSnapshotOnGameThread(void* gameEventObj);
+    static bool ApplyMatchTypeOnGameThread(void* origPEPtr, void* gameEventObj);
 
     static inline HMODULE s_SelfModule = nullptr;
     static inline HANDLE s_Thread = nullptr;
@@ -67,20 +97,33 @@ private:
     static inline void* s_FnViewportConsoleCommand = nullptr;
     static inline void* s_GamePlayersArray = nullptr;
     static inline int32_t s_SavedGamePlayersCount = 0;
+
+    // Game-thread-only match lifecycle state
     static inline void* s_ConfiguredGameEvent = nullptr;
+    static inline void* s_PreviousGameEvent = nullptr;
+    static inline void* s_ConfiguredGRI = nullptr;
+    static inline void* s_PreviousGRI = nullptr;
+    static inline bool s_AwaitingNewMatch = false;
+    static inline uint64_t s_MatchStartRequestMs = 0;
     static inline bool s_GriConfigured = false;
     static inline bool s_HostPlayerRemoved = false;
     static inline bool s_MatchAutoStarted = false;
     static inline int32_t s_PlayersArrayOff = -1;
     static inline uint64_t s_FirstPlayerJoinMs = 0;
-    static inline std::atomic<bool> s_PendingForceStart{ false };
     static inline uint64_t s_LastScanMs = 0;
+    static inline uint64_t s_LastSnapshotMs = 0;
+    static inline std::unordered_set<uintptr_t> s_AutoAssignedPRIs;
+    static inline std::unordered_set<uintptr_t> s_AutoRenamedBotPRIs;
 
     static inline ServerSettings s_Settings{};
     static inline DynamicCatalog s_Catalog{};
     static inline std::mutex s_CmdMutex;
     static inline std::queue<std::wstring> s_PendingCommands;
+    static inline std::queue<PendingAction> s_PendingActions;
     static inline std::string s_LastURL;
+
+    static inline std::mutex s_SnapshotMutex;
+    static inline MatchTeamsSnapshot s_TeamsSnapshot{};
 };
 
 }

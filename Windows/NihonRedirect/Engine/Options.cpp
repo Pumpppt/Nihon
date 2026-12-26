@@ -251,6 +251,34 @@ namespace Nihon
                 };
             }
 
+            std::vector<std::wstring> DefaultProjectPlaytimeRedirectHosts()
+            {
+                return {
+                    L"emob.dev", L"api.emob.dev",
+                    L"epicgames.dev", L"epicgames.com",
+                    L"playfabapi.com", L"steampowered.com",
+                    L"mobentertainment.com", L"mobgames.com"
+                };
+            }
+
+            std::vector<std::wstring> DefaultProjectPlaytimeRedirectPaths()
+            {
+                return {
+                    L"/users/", L"/users", L"/shoppy", L"/toy-boxes/", L"/health",
+                    L"/auth/", L"/epic/", L"/sdk/", L"/matchmaking/",
+                    L"/lobby/", L"/ecom/", L"/friends/", L"/presence/",
+                    L"/telemetry/", L"/Client/", L"/api/"
+                };
+            }
+
+            std::vector<std::wstring> DefaultProjectPlaytimeRedirectPathsDev()
+            {
+                return {
+                    L"/users/", L"/shoppy", L"/toy-boxes/", L"/health",
+                    L"/auth/", L"/epic/", L"/sdk/", L"/Client/"
+                };
+            }
+
             RedirectType ParseRedType(const std::wstring& value)
             {
                 if (_wcsicmp(value.c_str(), L"uefn") == 0)
@@ -265,6 +293,11 @@ namespace Nihon
                     _wcsicmp(value.c_str(), L"shooter") == 0 ||
                     _wcsicmp(value.c_str(), L"val") == 0)
                     return RedirectType::Valorant;
+                if (_wcsicmp(value.c_str(), L"projectplaytime") == 0 ||
+                    _wcsicmp(value.c_str(), L"playtime") == 0 ||
+                    _wcsicmp(value.c_str(), L"playtime_multiplayer") == 0 ||
+                    _wcsicmp(value.c_str(), L"ppt") == 0)
+                    return RedirectType::ProjectPlaytime;
                 return RedirectType::Fortnite;
             }
 
@@ -275,6 +308,7 @@ namespace Nihon
                 case RedirectType::UEFN: return "uefn";
                 case RedirectType::RocketLeague: return "rocketleague";
                 case RedirectType::Valorant: return "valorant";
+                case RedirectType::ProjectPlaytime: return "projectplaytime";
                 default: return "fortnite";
                 }
             }
@@ -378,6 +412,10 @@ namespace Nihon
                         FixMemLeakFortnite = ToBool(value);
                     else if (key == L"uefn.fixmemleak")
                         FixMemLeakUefn = ToBool(value);
+                    else if (key == L"projectplaytime.steamappid")
+                        ProjectPlaytimeSteamAppId = value;
+                    else if (key == L"projectplaytime.autoloadsteam")
+                        ProjectPlaytimeAutoLoadSteam = ToBool(value);
                     else
                         continue;
 
@@ -504,6 +542,34 @@ namespace Nihon
                             RedirectPathsDev = pathsDev;
                     }
                 }
+                else if (RedType == RedirectType::ProjectPlaytime)
+                {
+                    RedirectHosts = DefaultProjectPlaytimeRedirectHosts();
+                    RedirectPaths = DefaultProjectPlaytimeRedirectPaths();
+                    RedirectPathsDev = DefaultProjectPlaytimeRedirectPathsDev();
+
+                    std::string pptObj;
+                    if (GetObjectSlice(json, "projectplaytime", pptObj) || GetObjectSlice(json, "playtime", pptObj))
+                    {
+                        std::vector<std::wstring> hosts;
+                        if (GetArray(pptObj, "redirectHosts", hosts))
+                            RedirectHosts = hosts;
+
+                        std::vector<std::wstring> paths;
+                        if (GetArray(pptObj, "redirectPaths", paths))
+                            RedirectPaths = paths;
+
+                        std::vector<std::wstring> pathsDev;
+                        if (GetArray(pptObj, "redirectPathsDev", pathsDev))
+                            RedirectPathsDev = pathsDev;
+
+                        std::string appId;
+                        if (GetString(pptObj, "steamAppId", appId) && !appId.empty())
+                            ProjectPlaytimeSteamAppId = Widen(appId);
+
+                        GetBool(pptObj, "autoLoadSteam", ProjectPlaytimeAutoLoadSteam);
+                    }
+                }
                 else
                 {
                     std::vector<std::wstring> hosts;
@@ -572,6 +638,38 @@ namespace Nihon
                         std::vector<std::wstring> pathsDev;
                         if (GetArray(valObj, "redirectPathsDev", pathsDev))
                             RedirectPathsDev = pathsDev;
+                    }
+                }
+            }
+
+            else if (RedType == RedirectType::ProjectPlaytime && preOverrideRedType != RedirectType::ProjectPlaytime)
+            {
+                RedirectHosts = DefaultProjectPlaytimeRedirectHosts();
+                RedirectPaths = DefaultProjectPlaytimeRedirectPaths();
+                RedirectPathsDev = DefaultProjectPlaytimeRedirectPathsDev();
+
+                if (!json.empty())
+                {
+                    std::string pptObj;
+                    if (GetObjectSlice(json, "projectplaytime", pptObj) || GetObjectSlice(json, "playtime", pptObj))
+                    {
+                        std::vector<std::wstring> hosts;
+                        if (GetArray(pptObj, "redirectHosts", hosts))
+                            RedirectHosts = hosts;
+
+                        std::vector<std::wstring> paths;
+                        if (GetArray(pptObj, "redirectPaths", paths))
+                            RedirectPaths = paths;
+
+                        std::vector<std::wstring> pathsDev;
+                        if (GetArray(pptObj, "redirectPathsDev", pathsDev))
+                            RedirectPathsDev = pathsDev;
+
+                        std::string appId;
+                        if (GetString(pptObj, "steamAppId", appId) && !appId.empty())
+                            ProjectPlaytimeSteamAppId = Widen(appId);
+
+                        GetBool(pptObj, "autoLoadSteam", ProjectPlaytimeAutoLoadSteam);
                     }
                 }
             }

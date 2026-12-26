@@ -1,0 +1,23 @@
+[
+  {
+    "accountId": "moustique",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-12-15T18:47:35.825Z",
+    "favorite": false
+  },
+  {
+    "accountId": "host",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-12-15T18:47:36.307Z",
+    "favorite": false
+  },
+  {
+    "accountId": "Player",
+    "status": "ACCEPTED",
+    "direction": "OUTBOUND",
+    "created": "2026-12-19T10:57:32.828Z",
+    "favorite": false
+  }
+]

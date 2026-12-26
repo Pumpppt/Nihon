@@ -255,7 +255,7 @@ void GameServer::DiscoverCatalog() {
         }
     }
 
-    s_Catalog.Loaded = true;
+    s_Catalog.Loaded = !s_Catalog.Playlists.empty();
     Logger::Info("Discovered dynamic catalog: %zu arenas, %zu playlists, %zu mutator categories",
                  s_Catalog.Arenas.size(), s_Catalog.Playlists.size(), s_Catalog.Mutators.size());
 }
@@ -393,25 +393,64 @@ void GameServer::StartMatch() {
     {
         std::lock_guard<std::mutex> lock(s_CmdMutex);
         s_LastURL = url;
+        PendingAction act{};
+        act.Type = PendingActionType::StartMatch;
+        act.StrArg = url;
+        s_PendingActions.push(std::move(act));
     }
-    if (s_Settings.HeadlessHost) {
-        s_PendingStripLocalPlayer.store(true);
-    }
-    s_ConfiguredGameEvent = nullptr;
-    s_GriConfigured = false;
-    s_HostPlayerRemoved = false;
-    s_MatchAutoStarted = false;
-    s_PlayersArrayOff = -1;
-    s_FirstPlayerJoinMs = 0;
-    s_LastScanMs = 0;
-    Logger::Info("Starting Gameserver on 127.0.0.1:%d -> %s", s_Settings.Port, url.c_str());
-    QueueCommandUtf8("open " + url);
-    s_State.store(static_cast<int>(ServerState::Listening));
+    Logger::Info("Queued StartMatch on 127.0.0.1:%d -> %s", s_Settings.Port, url.c_str());
 }
 
 void GameServer::ForceStartMatch() {
     if (State() != ServerState::Listening) return;
-    s_PendingForceStart.store(true);
+    std::lock_guard<std::mutex> lock(s_CmdMutex);
+    PendingAction act{};
+    act.Type = PendingActionType::ForceStart;
+    s_PendingActions.push(std::move(act));
+}
+
+MatchTeamsSnapshot GameServer::GetTeamsSnapshot() {
+    std::lock_guard<std::mutex> lock(s_SnapshotMutex);
+    return s_TeamsSnapshot;
+}
+
+void GameServer::SetPlayerTeam(uintptr_t priPtr, int teamIndex) {
+    if (priPtr == 0 || (teamIndex != 0 && teamIndex != 1)) return;
+    std::lock_guard<std::mutex> lock(s_CmdMutex);
+    PendingAction act{};
+    act.Type = PendingActionType::SetPlayerTeam;
+    act.TargetPtr = priPtr;
+    act.IntArg = teamIndex;
+    s_PendingActions.push(std::move(act));
+}
+
+void GameServer::AddTeamGoal(int teamIndex, int delta) {
+    if ((teamIndex != 0 && teamIndex != 1) || delta == 0) return;
+    std::lock_guard<std::mutex> lock(s_CmdMutex);
+    PendingAction act{};
+    act.Type = PendingActionType::AddTeamGoal;
+    act.IntArg = teamIndex;
+    act.IntArg2 = delta;
+    s_PendingActions.push(std::move(act));
+}
+
+void GameServer::RenameBot(uintptr_t priPtr, const std::string& newName) {
+    if (priPtr == 0 || newName.empty()) return;
+    std::lock_guard<std::mutex> lock(s_CmdMutex);
+    PendingAction act{};
+    act.Type = PendingActionType::RenameBot;
+    act.TargetPtr = priPtr;
+    act.StrArg = newName;
+    s_PendingActions.push(std::move(act));
+}
+
+void GameServer::RenameAllBots(const std::string& baseName) {
+    if (baseName.empty()) return;
+    std::lock_guard<std::mutex> lock(s_CmdMutex);
+    PendingAction act{};
+    act.Type = PendingActionType::RenameAllBots;
+    act.StrArg = baseName;
+    s_PendingActions.push(std::move(act));
 }
 
 using ProcessInternalFn = void (*)(void* obj, void* stack, void* result);
@@ -424,24 +463,32 @@ static void* s_FalseFuncs[16] = {};
 static int s_FalseCount = 0;
 static void* s_TrueFuncs[8] = {};
 static int s_TrueCount = 0;
+static void* s_FnGetMatchTypeFromOptions = nullptr;
+static UE3::UClass* s_ForcedMatchTypeClass = nullptr;
 
 static void HookedProcessInternal(void* obj, void* stack, void* result) {
-    if (GameServer::Settings().StartWithOnePlayer && stack) {
+    if (stack) {
         void* fn = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(stack) + 0x18);
         if (fn) {
-            for (int i = 0; i < s_NoOpCount; ++i) {
-                if (s_NoOpFuncs[i] == fn) return;
+            if (fn == s_FnGetMatchTypeFromOptions && s_ForcedMatchTypeClass) {
+                if (result) *reinterpret_cast<UE3::UClass**>(result) = s_ForcedMatchTypeClass;
+                return;
             }
-            for (int i = 0; i < s_FalseCount; ++i) {
-                if (s_FalseFuncs[i] == fn) {
-                    if (result) *reinterpret_cast<uint32_t*>(result) = 0;
-                    return;
+            if (GameServer::Settings().StartWithOnePlayer) {
+                for (int i = 0; i < s_NoOpCount; ++i) {
+                    if (s_NoOpFuncs[i] == fn) return;
                 }
-            }
-            for (int i = 0; i < s_TrueCount; ++i) {
-                if (s_TrueFuncs[i] == fn) {
-                    if (result) *reinterpret_cast<uint32_t*>(result) = 1;
-                    return;
+                for (int i = 0; i < s_FalseCount; ++i) {
+                    if (s_FalseFuncs[i] == fn) {
+                        if (result) *reinterpret_cast<uint32_t*>(result) = 0;
+                        return;
+                    }
+                }
+                for (int i = 0; i < s_TrueCount; ++i) {
+                    if (s_TrueFuncs[i] == fn) {
+                        if (result) *reinterpret_cast<uint32_t*>(result) = 1;
+                        return;
+                    }
                 }
             }
         }
@@ -616,177 +663,689 @@ static void TriggerMatchStart(UE3::ProcessEventFn origPE, UE3::UObject* ge) {
     }
 }
 
+static bool IsEngineTraveling() {
+    UE3::UObject* engine = UE3::Engine::FindLiveInstanceOfClass("GameEngine_TA");
+    if (!engine) engine = UE3::Engine::FindLiveInstanceOfClass("GameEngine");
+    if (!engine || !UE3::Engine::IsObjectAlive(engine)) return false;
+
+    auto* bytes = reinterpret_cast<const uint8_t*>(engine);
+    const int32_t unloadOff = UE3::Engine::FindPropertyOffset(engine->Class, "bUnloadingMap");
+    if (unloadOff >= 0 && Memory::IsReadable(bytes + unloadOff, sizeof(uint32_t))) {
+        const uint32_t flags = *reinterpret_cast<const uint32_t*>(bytes + unloadOff);
+        // bUnloadingMap bitmask is 0x10
+        if ((flags & 0x10u) != 0) return true;
+    }
+    const int32_t travelOff = UE3::Engine::FindPropertyOffset(engine->Class, "TravelURL");
+    if (travelOff >= 0 && Memory::IsReadable(bytes + travelOff, sizeof(UE3::FString))) {
+        const auto* travelUrl = reinterpret_cast<const UE3::FString*>(bytes + travelOff);
+        if (travelUrl->Data && travelUrl->Count > 1) return true;
+    }
+    return false;
+}
+
+static bool IsGameEventUsable(UE3::UObject* ge) {
+    if (!UE3::Engine::IsActorValid(ge)) return false;
+    const int32_t flagsOff = UE3::Engine::FindPropertyOffset(ge->Class, "bMultiplayer");
+    if (flagsOff >= 0) {
+        const auto* bytes = reinterpret_cast<const uint8_t*>(ge);
+        if (Memory::IsReadable(bytes + flagsOff, sizeof(uint32_t))) {
+            const uint32_t flags = *reinterpret_cast<const uint32_t*>(bytes + flagsOff);
+            if ((flags & 0x4000u) != 0) return false; // bGameTearingDown
+        }
+    }
+    return true;
+}
+
+static UE3::UObject* FindControllerForPRI(UE3::UObject* gameEvent, UE3::UObject* pri) {
+    if (!UE3::Engine::IsActorValid(pri)) return nullptr;
+
+    // UActor::Owner (+0xD8) on a PRI is typically its owning Controller.
+    const int32_t ownerOff = UE3::Engine::FindPropertyOffset(pri->Class, "Owner");
+    if (ownerOff >= 0) {
+        UE3::UObject* owner = *reinterpret_cast<UE3::UObject**>(reinterpret_cast<uint8_t*>(pri) + ownerOff);
+        if (UE3::Engine::IsActorValid(owner)) {
+            UE3::UClass* ctrlCls = UE3::Engine::FindClass("Controller");
+            if (ctrlCls && UE3::Engine::IsA(owner, ctrlCls)) {
+                return owner;
+            }
+        }
+    }
+
+    // Fallback: scan GameEvent->Players for matching PlayerReplicationInfo
+    if (IsGameEventUsable(gameEvent)) {
+        const int32_t playersOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "Players");
+        if (playersOff >= 0) {
+            auto* players = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(
+                reinterpret_cast<uint8_t*>(gameEvent) + playersOff
+            );
+            if (players->IsValid() && players->Count > 0 && players->Count <= 64 &&
+                Memory::IsReadable(players->Data, static_cast<size_t>(players->Count) * sizeof(UE3::UObject*))) {
+                for (int32_t i = 0; i < players->Count; ++i) {
+                    UE3::UObject* c = players->Data[i];
+                    if (!UE3::Engine::IsActorValid(c)) continue;
+                    const int32_t priOff = UE3::Engine::FindPropertyOffset(c->Class, "PlayerReplicationInfo");
+                    if (priOff >= 0) {
+                        UE3::UObject* cPri = *reinterpret_cast<UE3::UObject**>(reinterpret_cast<uint8_t*>(c) + priOff);
+                        if (cPri == pri) return c;
+                    }
+                }
+            }
+        }
+    }
+    return nullptr;
+}
+
+static bool ApplyBotNameOnGameThread(UE3::ProcessEventFn origPE, UE3::UObject* pri, const std::string& newName) {
+    if (!origPE || !UE3::Engine::IsActorValid(pri) || newName.empty()) return false;
+    UE3::UFunction* fnSetName = UE3::Engine::FindFunction(pri->Class, "SetPlayerName");
+    if (!fnSetName) return false;
+
+    std::wstring wide = Utf8ToWide(newName);
+    if (wide.empty()) return false;
+    struct SetPlayerNameParms {
+        UE3::FString S;
+    };
+    SetPlayerNameParms parms{ UE3::FString(wide.c_str()) };
+    origPE(pri, fnSetName, &parms, nullptr);
+    Logger::Info("Renamed bot PRI 0x%llX -> '%s'",
+                 static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(pri)),
+                 newName.c_str());
+    return true;
+}
+
+static bool MovePlayerTeamOnGameThread(UE3::ProcessEventFn origPE, UE3::UObject* gameEvent, UE3::UObject* pri, int teamIndex) {
+    if (!origPE || !IsGameEventUsable(gameEvent) || !UE3::Engine::IsActorValid(pri)) return false;
+    if (teamIndex != 0 && teamIndex != 1) return false;
+
+    UE3::UObject* controller = FindControllerForPRI(gameEvent, pri);
+    if (!controller) return false;
+
+    // Ensure bUnfairTeams is enabled so Rocket League does not reject the team switch.
+    const int32_t teamFlagsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "bAlwaysAutoSelectTeam");
+    if (teamFlagsOff >= 0) {
+        *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(gameEvent) + teamFlagsOff) |= 0x8u; // bUnfairTeams
+    }
+
+    if (UE3::UFunction* fnSetTeam = UE3::Engine::FindFunction(gameEvent->Class, "SetPlayerTeam")) {
+        struct SetPlayerTeamParms {
+            UE3::UObject* Player;
+            int32_t Team;
+        };
+        SetPlayerTeamParms parms{ controller, teamIndex };
+        origPE(gameEvent, fnSetTeam, &parms, nullptr);
+        Logger::Info("Moved controller %s to team %d (%s)",
+                     UE3::Engine::GetObjectName(controller).c_str(),
+                     teamIndex, teamIndex == 0 ? "Blue" : "Orange");
+        return true;
+    }
+    return false;
+}
+
+bool GameServer::ApplyMatchTypeOnGameThread(void* origPEPtr, void* gameEventObj) {
+    auto origPE = reinterpret_cast<UE3::ProcessEventFn>(origPEPtr);
+    auto* gameEvent = static_cast<UE3::UObject*>(gameEventObj);
+    if (!origPE || !IsGameEventUsable(gameEvent)) return false;
+
+    const char* targetMatchTypeClsName = s_Settings.Ranked ? "MatchType_PublicRanked_TA" : "MatchType_Public_TA";
+    UE3::UClass* mtCls = UE3::Engine::FindClass(targetMatchTypeClsName);
+    if (!mtCls) {
+        Logger::Warn("ApplyMatchType: class '%s' not found", targetMatchTypeClsName);
+        return false;
+    }
+
+    auto* geBytes = reinterpret_cast<uint8_t*>(gameEvent);
+    const int32_t mtOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MatchType");
+    const int32_t mtClsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MatchTypeClass");
+    const int32_t mtNameOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MatchTypeName");
+    if (mtOff < 0) {
+        Logger::Warn("ApplyMatchType: MatchType property offset not found");
+        return false;
+    }
+
+    UE3::UObject* oldMt = *reinterpret_cast<UE3::UObject**>(geBytes + mtOff);
+    if (UE3::Engine::IsObjectAlive(oldMt) && oldMt->Class == mtCls) {
+        return false; // Already the exact online MatchType we want
+    }
+
+    if (UE3::Engine::IsObjectAlive(oldMt)) {
+        if (UE3::UFunction* fnDestroyMt = UE3::Engine::FindFunction(oldMt->Class, "DestroyMatchType")) {
+            uint8_t empty[16] = {};
+            origPE(oldMt, fnDestroyMt, empty, nullptr);
+        }
+        *reinterpret_cast<UE3::UObject**>(geBytes + mtOff) = nullptr;
+    }
+
+    UE3::UObject* newMt = UE3::Engine::ConstructObject(mtCls, gameEvent);
+    bool createdViaGameEvent = false;
+    if (!newMt) {
+        // Fallback: use GameEvent_TA::CreateMatchType() with GetMatchTypeFromOptions forced to targetMatchTypeClsName.
+        // This constructs MatchType_Public_TA / MatchType_PublicRanked_TA using Rocket League's own native allocator!
+        if (mtClsOff >= 0) {
+            *reinterpret_cast<UE3::UClass**>(geBytes + mtClsOff) = mtCls;
+        }
+        UE3::UFunction* fnGetMt = UE3::Engine::FindFunction(gameEvent->Class, "GetMatchTypeFromOptions");
+        UE3::UFunction* fnCreateMt = UE3::Engine::FindFunction(gameEvent->Class, "CreateMatchType");
+        if (fnGetMt && fnCreateMt) {
+            InstallGameEventHook(gameEvent);
+            InstallProcessInternalHook(fnGetMt);
+            s_FnGetMatchTypeFromOptions = fnGetMt;
+            s_ForcedMatchTypeClass = mtCls;
+
+            wchar_t opts[] = L"?Online";
+            struct CreateMtParms { UE3::FString Options; };
+            CreateMtParms p{ UE3::FString(opts) };
+            origPE(gameEvent, fnCreateMt, &p, nullptr);
+
+            s_ForcedMatchTypeClass = nullptr;
+            newMt = *reinterpret_cast<UE3::UObject**>(geBytes + mtOff);
+            createdViaGameEvent = (UE3::Engine::IsObjectAlive(newMt) && newMt->Class == mtCls);
+        }
+        if (!createdViaGameEvent) {
+            Logger::Warn("ApplyMatchType: failed to construct %s (ConstructObject=null, CreateMatchType result=%s)",
+                         targetMatchTypeClsName,
+                         UE3::Engine::IsObjectAlive(newMt) ? UE3::Engine::GetObjectName(newMt->Class).c_str() : "null");
+            return false;
+        }
+    }
+
+    if (!createdViaGameEvent) {
+        if (mtClsOff >= 0) {
+            *reinterpret_cast<UE3::UClass**>(geBytes + mtClsOff) = mtCls;
+        }
+        *reinterpret_cast<UE3::UObject**>(geBytes + mtOff) = newMt;
+
+        if (UE3::UFunction* fnInitMt = UE3::Engine::FindFunction(mtCls, "Init")) {
+            wchar_t opts[] = L"";
+            struct MatchTypeInitParms {
+                UE3::UObject* InGameEvent;
+                UE3::FString Options;
+            };
+            MatchTypeInitParms parms{ gameEvent, UE3::FString(opts) };
+            origPE(newMt, fnInitMt, &parms, nullptr);
+        }
+    }
+
+    auto* mtBytes = reinterpret_cast<uint8_t*>(newMt);
+    const int32_t preOff = UE3::Engine::FindPropertyOffset(mtCls, "bPreAssignedTeams");
+    if (preOff >= 0) {
+        *reinterpret_cast<uint32_t*>(mtBytes + preOff) &= ~0x1u;
+    }
+    const int32_t waitOff = UE3::Engine::FindPropertyOffset(mtCls, "WaitForPlayersTime");
+    if (waitOff >= 0) {
+        *reinterpret_cast<int32_t*>(mtBytes + waitOff) = 3600;
+    }
+    if (s_Settings.StartWithOnePlayer) {
+        const int32_t lobbyOff = UE3::Engine::FindPropertyOffset(mtCls, "LobbyTime");
+        if (lobbyOff >= 0) {
+            *reinterpret_cast<float*>(mtBytes + lobbyOff) = 2.0f;
+        }
+    }
+
+    const int32_t srcNameOff = UE3::Engine::FindPropertyOffset(mtCls, "MatchTypeName");
+    if (mtNameOff >= 0 && srcNameOff >= 0) {
+        UE3::FName nameVal = *reinterpret_cast<const UE3::FName*>(mtBytes + srcNameOff);
+        const std::string nameStr = UE3::Engine::GetNameString(nameVal);
+        if (nameStr.empty() || nameStr == "None") {
+            UE3::FName fallback = UE3::Engine::FindFName(s_Settings.Ranked ? "PublicRanked" : "Public");
+            if (fallback.Index <= 0) fallback = UE3::Engine::FindFName("Online");
+            if (fallback.Index > 0) {
+                nameVal = fallback;
+                *reinterpret_cast<UE3::FName*>(mtBytes + srcNameOff) = nameVal;
+            }
+        }
+        *reinterpret_cast<UE3::FName*>(geBytes + mtNameOff) = nameVal;
+    }
+
+    InstallMatchTypeHook(newMt);
+    InstallGameEventHook(gameEvent);
+    if (s_Settings.StartWithOnePlayer) {
+        RegisterProcessInternalOverrides(gameEvent->Class, mtCls);
+    }
+
+    if (UE3::UFunction* fnEvtMt = UE3::Engine::FindFunction(gameEvent->Class, "EventMatchTypeSet")) {
+        struct EvtMtParms { UE3::UObject* GameEvent; };
+        EvtMtParms ep{ gameEvent };
+        origPE(gameEvent, fnEvtMt, &ep, nullptr);
+    }
+
+    Logger::Info("Switched %s MatchType -> %s (real online %s match)",
+                 UE3::Engine::GetObjectName(gameEvent).c_str(),
+                 targetMatchTypeClsName,
+                 s_Settings.Ranked ? "Ranked" : "Casual");
+    return true;
+}
+
+void GameServer::UpdateTeamsSnapshotOnGameThread(void* gameEventObj) {
+    auto origPE = reinterpret_cast<UE3::ProcessEventFn>(s_OriginalProcessEvent);
+    auto* ge = static_cast<UE3::UObject*>(gameEventObj);
+
+    MatchTeamsSnapshot snap{};
+    if (!IsGameEventUsable(ge)) {
+        std::lock_guard<std::mutex> lock(s_SnapshotMutex);
+        s_TeamsSnapshot = std::move(snap);
+        return;
+    }
+
+    snap.InMatch = true;
+    auto* geBytes = reinterpret_cast<uint8_t*>(ge);
+
+    const int32_t stateOff = UE3::Engine::FindPropertyOffset(ge->Class, "ReplicatedStateName");
+    if (stateOff >= 0) {
+        snap.StateName = UE3::Engine::GetNameString(*reinterpret_cast<const UE3::FName*>(geBytes + stateOff));
+    }
+    const bool preMatchState = snap.StateName.empty() || snap.StateName == "None" ||
+                               snap.StateName == "Created" || snap.StateName == "WaitingForPlayers" ||
+                               snap.StateName == "PreMatchLobby";
+    snap.MatchStarted = !preMatchState;
+
+    const int32_t teamsOff = UE3::Engine::FindPropertyOffset(ge->Class, "Teams");
+    if (teamsOff >= 0) {
+        auto* teams = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(geBytes + teamsOff);
+        if (teams->IsValid() && teams->Count > 0 && teams->Count <= 8 &&
+            Memory::IsReadable(teams->Data, static_cast<size_t>(teams->Count) * sizeof(UE3::UObject*))) {
+            for (int32_t i = 0; i < teams->Count; ++i) {
+                UE3::UObject* team = teams->Data[i];
+                if (!UE3::Engine::IsActorValid(team)) continue;
+                auto* tBytes = reinterpret_cast<const uint8_t*>(team);
+
+                int32_t teamIdx = i;
+                const int32_t idxOff = UE3::Engine::FindPropertyOffset(team->Class, "TeamIndex");
+                if (idxOff >= 0) {
+                    teamIdx = *reinterpret_cast<const int32_t*>(tBytes + idxOff);
+                }
+                int32_t score = 0;
+                const int32_t scoreOff = UE3::Engine::FindPropertyOffset(team->Class, "Score");
+                if (scoreOff >= 0) {
+                    score = *reinterpret_cast<const int32_t*>(tBytes + scoreOff);
+                }
+                std::string tName;
+                const int32_t customNameOff = UE3::Engine::FindPropertyOffset(team->Class, "CustomTeamName");
+                if (customNameOff >= 0) {
+                    tName = ReadFStringAscii(*reinterpret_cast<const UE3::FString*>(tBytes + customNameOff));
+                }
+                if (tName.empty()) {
+                    const int32_t nameOff = UE3::Engine::FindPropertyOffset(team->Class, "TeamName");
+                    if (nameOff >= 0) {
+                        tName = ReadFStringAscii(*reinterpret_cast<const UE3::FString*>(tBytes + nameOff));
+                    }
+                }
+
+                if (teamIdx == 0) {
+                    snap.BlueScore = score;
+                    if (!tName.empty()) snap.BlueName = tName;
+                } else if (teamIdx == 1) {
+                    snap.OrangeScore = score;
+                    if (!tName.empty()) snap.OrangeName = tName;
+                }
+            }
+        }
+    }
+
+    const int32_t prisOff = UE3::Engine::FindPropertyOffset(ge->Class, "PRIs");
+    if (prisOff >= 0) {
+        auto* pris = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(geBytes + prisOff);
+        if (pris->IsValid() && pris->Count > 0 && pris->Count <= 64 &&
+            Memory::IsReadable(pris->Data, static_cast<size_t>(pris->Count) * sizeof(UE3::UObject*))) {
+            int autoBotCounter = 0;
+            for (int32_t i = 0; i < pris->Count; ++i) {
+                UE3::UObject* pri = pris->Data[i];
+                if (!UE3::Engine::IsActorValid(pri)) continue;
+                auto* pBytes = reinterpret_cast<const uint8_t*>(pri);
+
+                MatchPlayerInfo info{};
+                info.PriPtr = reinterpret_cast<uintptr_t>(pri);
+
+                const int32_t nameOff = UE3::Engine::FindPropertyOffset(pri->Class, "PlayerName");
+                if (nameOff >= 0) {
+                    info.Name = ReadFStringAscii(*reinterpret_cast<const UE3::FString*>(pBytes + nameOff));
+                }
+                if (info.Name.empty()) {
+                    info.Name = UE3::Engine::GetObjectName(pri);
+                }
+
+                const int32_t botOff = UE3::Engine::FindPropertyOffset(pri->Class, "bBot");
+                if (botOff >= 0) {
+                    const uint32_t flags = *reinterpret_cast<const uint32_t*>(pBytes + botOff);
+                    info.IsBot = (flags & 0x40u) != 0; // UPlayerReplicationInfo::bBot BitMask=0x40
+                }
+
+                const int32_t teamOff = UE3::Engine::FindPropertyOffset(pri->Class, "Team");
+                if (teamOff >= 0) {
+                    UE3::UObject* teamObj = *reinterpret_cast<UE3::UObject* const*>(pBytes + teamOff);
+                    if (UE3::Engine::IsActorValid(teamObj)) {
+                        const int32_t idxOff = UE3::Engine::FindPropertyOffset(teamObj->Class, "TeamIndex");
+                        if (idxOff >= 0) {
+                            info.TeamIndex = *reinterpret_cast<const int32_t*>(reinterpret_cast<const uint8_t*>(teamObj) + idxOff);
+                        }
+                    }
+                }
+
+                const int32_t scoreOff = UE3::Engine::FindPropertyOffset(pri->Class, "Score");
+                if (scoreOff >= 0) {
+                    info.Score = *reinterpret_cast<const int32_t*>(pBytes + scoreOff);
+                }
+                const int32_t goalsOff = UE3::Engine::FindPropertyOffset(pri->Class, "MatchGoals");
+                if (goalsOff >= 0) {
+                    info.Goals = *reinterpret_cast<const int32_t*>(pBytes + goalsOff);
+                }
+
+                // Auto-assign human players to PreferredTeam if configured (Blue=0 / Orange=1)
+                if (!info.IsBot && (s_Settings.PreferredTeam == 0 || s_Settings.PreferredTeam == 1)) {
+                    if (s_AutoAssignedPRIs.find(info.PriPtr) == s_AutoAssignedPRIs.end()) {
+                        if (info.TeamIndex != s_Settings.PreferredTeam) {
+                            if (MovePlayerTeamOnGameThread(origPE, ge, pri, s_Settings.PreferredTeam)) {
+                                info.TeamIndex = s_Settings.PreferredTeam;
+                                s_AutoAssignedPRIs.insert(info.PriPtr);
+                            }
+                        } else {
+                            s_AutoAssignedPRIs.insert(info.PriPtr);
+                        }
+                    }
+                }
+
+                // Auto-rename newly spawned bots if a default custom bot username is configured
+                if (info.IsBot && s_Settings.DefaultBotName[0] != '\0') {
+                    ++autoBotCounter;
+                    if (s_AutoRenamedBotPRIs.find(info.PriPtr) == s_AutoRenamedBotPRIs.end()) {
+                        std::string targetName = s_Settings.DefaultBotName;
+                        if (autoBotCounter > 1) {
+                            targetName += " " + std::to_string(autoBotCounter);
+                        }
+                        if (ApplyBotNameOnGameThread(origPE, pri, targetName)) {
+                            info.Name = targetName;
+                            s_AutoRenamedBotPRIs.insert(info.PriPtr);
+                        }
+                    }
+                }
+
+                snap.Players.push_back(std::move(info));
+            }
+        }
+    }
+
+    std::lock_guard<std::mutex> lock(s_SnapshotMutex);
+    s_TeamsSnapshot = std::move(snap);
+}
+
+void GameServer::ProcessPendingActionsOnGameThread(void* viewportObj) {
+    auto origPE = reinterpret_cast<UE3::ProcessEventFn>(s_OriginalProcessEvent);
+    if (!origPE) return;
+
+    std::queue<PendingAction> actions;
+    {
+        std::lock_guard<std::mutex> lock(s_CmdMutex);
+        std::swap(actions, s_PendingActions);
+    }
+
+    while (!actions.empty()) {
+        PendingAction act = std::move(actions.front());
+        actions.pop();
+
+        switch (act.Type) {
+        case PendingActionType::StartMatch: {
+            // Remember the current GameEvent and GRI so we never reconfigure dying objects from the old match
+            if (IsGameEventUsable(static_cast<UE3::UObject*>(s_ConfiguredGameEvent))) {
+                s_PreviousGameEvent = s_ConfiguredGameEvent;
+            } else {
+                s_PreviousGameEvent = UE3::Engine::FindNewestLiveActorOfClass("GameEvent_Soccar_TA");
+            }
+            if (UE3::Engine::IsActorValid(static_cast<UE3::UObject*>(s_ConfiguredGRI))) {
+                s_PreviousGRI = s_ConfiguredGRI;
+            } else {
+                s_PreviousGRI = UE3::Engine::FindNewestLiveActorOfClass("GRI_TA");
+            }
+
+            s_ConfiguredGameEvent = nullptr;
+            s_ConfiguredGRI = nullptr;
+            s_AwaitingNewMatch = true;
+            s_MatchStartRequestMs = GetTickCount64();
+            s_GriConfigured = false;
+            s_HostPlayerRemoved = false;
+            s_MatchAutoStarted = false;
+            s_PlayersArrayOff = -1;
+            s_FirstPlayerJoinMs = 0;
+            s_LastScanMs = 0;
+            s_LastSnapshotMs = 0;
+            s_AutoAssignedPRIs.clear();
+            s_AutoRenamedBotPRIs.clear();
+            {
+                std::lock_guard<std::mutex> lock(s_SnapshotMutex);
+                s_TeamsSnapshot = MatchTeamsSnapshot{};
+            }
+
+            if (s_Settings.HeadlessHost) {
+                DestroyLocalPlayerOnGameThread(viewportObj);
+            }
+
+            s_State.store(static_cast<int>(ServerState::Listening));
+            ExecuteOnGameThread(viewportObj, Utf8ToWide("open " + act.StrArg));
+            break;
+        }
+        case PendingActionType::ReturnToMenu: {
+            s_ConfiguredGameEvent = nullptr;
+            s_PreviousGameEvent = nullptr;
+            s_ConfiguredGRI = nullptr;
+            s_PreviousGRI = nullptr;
+            s_AwaitingNewMatch = false;
+            s_GriConfigured = false;
+            s_HostPlayerRemoved = false;
+            s_MatchAutoStarted = false;
+            s_PlayersArrayOff = -1;
+            s_FirstPlayerJoinMs = 0;
+            s_AutoAssignedPRIs.clear();
+            s_AutoRenamedBotPRIs.clear();
+            {
+                std::lock_guard<std::mutex> lock(s_SnapshotMutex);
+                s_TeamsSnapshot = MatchTeamsSnapshot{};
+            }
+            s_State.store(static_cast<int>(ServerState::Ready));
+            ExecuteOnGameThread(viewportObj, L"open MENU_Main_p");
+            break;
+        }
+        case PendingActionType::ForceStart: {
+            auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
+            if (IsGameEventUsable(ge)) {
+                TriggerMatchStart(origPE, ge);
+                s_MatchAutoStarted = true;
+                UpdateTeamsSnapshotOnGameThread(ge);
+            }
+            break;
+        }
+        case PendingActionType::SetPlayerTeam: {
+            auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
+            auto* pri = reinterpret_cast<UE3::UObject*>(act.TargetPtr);
+            if (IsGameEventUsable(ge) && UE3::Engine::IsActorValid(pri)) {
+                if (MovePlayerTeamOnGameThread(origPE, ge, pri, act.IntArg)) {
+                    s_AutoAssignedPRIs.insert(act.TargetPtr);
+                    UpdateTeamsSnapshotOnGameThread(ge);
+                }
+            }
+            break;
+        }
+        case PendingActionType::AddTeamGoal: {
+            auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
+            if (!IsGameEventUsable(ge)) break;
+
+            const int32_t teamsOff = UE3::Engine::FindPropertyOffset(ge->Class, "Teams");
+            if (teamsOff < 0) break;
+            auto* teams = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(
+                reinterpret_cast<uint8_t*>(ge) + teamsOff
+            );
+            if (!teams->IsValid() || teams->Count <= 0 || teams->Count > 8 ||
+                !Memory::IsReadable(teams->Data, static_cast<size_t>(teams->Count) * sizeof(UE3::UObject*))) {
+                break;
+            }
+
+            UE3::UObject* targetTeam = nullptr;
+            for (int32_t i = 0; i < teams->Count; ++i) {
+                UE3::UObject* t = teams->Data[i];
+                if (!UE3::Engine::IsActorValid(t)) continue;
+                const int32_t idxOff = UE3::Engine::FindPropertyOffset(t->Class, "TeamIndex");
+                const int32_t idx = (idxOff >= 0) ? *reinterpret_cast<const int32_t*>(reinterpret_cast<const uint8_t*>(t) + idxOff) : i;
+                if (idx == act.IntArg) {
+                    targetTeam = t;
+                    break;
+                }
+            }
+            if (!targetTeam && act.IntArg >= 0 && act.IntArg < teams->Count && UE3::Engine::IsActorValid(teams->Data[act.IntArg])) {
+                targetTeam = teams->Data[act.IntArg];
+            }
+            if (!targetTeam) break;
+
+            if (act.IntArg2 > 0) {
+                if (UE3::UFunction* fnScore = UE3::Engine::FindFunction(targetTeam->Class, "ScorePoint")) {
+                    struct ScorePointParms { int32_t AdditionalScore; };
+                    ScorePointParms p{ act.IntArg2 };
+                    origPE(targetTeam, fnScore, &p, nullptr);
+                    Logger::Info("Added %d goal(s) to %s team", act.IntArg2, act.IntArg == 0 ? "Blue" : "Orange");
+                }
+            } else {
+                const int32_t scoreOff = UE3::Engine::FindPropertyOffset(targetTeam->Class, "Score");
+                int32_t curScore = (scoreOff >= 0) ? *reinterpret_cast<const int32_t*>(reinterpret_cast<const uint8_t*>(targetTeam) + scoreOff) : 0;
+                int32_t newScore = (std::max)(0, curScore + act.IntArg2);
+                if (UE3::UFunction* fnSetScore = UE3::Engine::FindFunction(targetTeam->Class, "SetScore")) {
+                    struct SetScoreParms { int32_t Points; };
+                    SetScoreParms p{ newScore };
+                    origPE(targetTeam, fnSetScore, &p, nullptr);
+                    Logger::Info("Set %s team score to %d", act.IntArg == 0 ? "Blue" : "Orange", newScore);
+                }
+            }
+            UpdateTeamsSnapshotOnGameThread(ge);
+            break;
+        }
+        case PendingActionType::RenameBot: {
+            auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
+            auto* pri = reinterpret_cast<UE3::UObject*>(act.TargetPtr);
+            if (UE3::Engine::IsActorValid(pri)) {
+                const int32_t botOff = UE3::Engine::FindPropertyOffset(pri->Class, "bBot");
+                const bool isBot = (botOff >= 0) && ((*reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(pri) + botOff) & 0x40u) != 0);
+                if (isBot && ApplyBotNameOnGameThread(origPE, pri, act.StrArg)) {
+                    s_AutoRenamedBotPRIs.insert(act.TargetPtr);
+                    if (IsGameEventUsable(ge)) {
+                        UpdateTeamsSnapshotOnGameThread(ge);
+                    }
+                }
+            }
+            break;
+        }
+        case PendingActionType::RenameAllBots: {
+            auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
+            if (!IsGameEventUsable(ge) || act.StrArg.empty()) break;
+
+            const int32_t prisOff = UE3::Engine::FindPropertyOffset(ge->Class, "PRIs");
+            if (prisOff < 0) break;
+            auto* pris = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(
+                reinterpret_cast<uint8_t*>(ge) + prisOff
+            );
+            if (!pris->IsValid() || pris->Count <= 0 || pris->Count > 64 ||
+                !Memory::IsReadable(pris->Data, static_cast<size_t>(pris->Count) * sizeof(UE3::UObject*))) {
+                break;
+            }
+
+            std::vector<UE3::UObject*> botPris;
+            for (int32_t i = 0; i < pris->Count; ++i) {
+                UE3::UObject* pri = pris->Data[i];
+                if (!UE3::Engine::IsActorValid(pri)) continue;
+                const int32_t botOff = UE3::Engine::FindPropertyOffset(pri->Class, "bBot");
+                if (botOff >= 0 && ((*reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(pri) + botOff) & 0x40u) != 0)) {
+                    botPris.push_back(pri);
+                }
+            }
+            for (size_t i = 0; i < botPris.size(); ++i) {
+                std::string name = (botPris.size() == 1)
+                    ? act.StrArg
+                    : (act.StrArg + " " + std::to_string(i + 1));
+                if (ApplyBotNameOnGameThread(origPE, botPris[i], name)) {
+                    s_AutoRenamedBotPRIs.insert(reinterpret_cast<uintptr_t>(botPris[i]));
+                }
+            }
+            UpdateTeamsSnapshotOnGameThread(ge);
+            break;
+        }
+        }
+    }
+}
+
 void GameServer::ConfigureMatchOnGameThread() {
     auto origPE = reinterpret_cast<UE3::ProcessEventFn>(s_OriginalProcessEvent);
     if (!origPE || State() != ServerState::Listening) return;
 
-    if (s_PendingForceStart.exchange(false) && s_ConfiguredGameEvent) {
-        auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
-        if (Memory::IsReadable(ge, sizeof(UE3::UObject)) && ge->Class) {
-            TriggerMatchStart(origPE, ge);
-            s_MatchAutoStarted = true;
-        }
-        return;
-    }
-
-    const bool needAutoStart = !s_MatchAutoStarted;
-    if (s_ConfiguredGameEvent != nullptr && s_GriConfigured && (!s_Settings.HeadlessHost || s_HostPlayerRemoved) && !needAutoStart) {
-        return;
-    }
+    // Never touch actors while UE3 is mid-map-unload or pending travel.
+    if (IsEngineTraveling()) return;
 
     const uint64_t now = GetTickCount64();
-    if (now - s_LastScanMs < 500) return;
+
+    // Validate cached GameEvent pointer every tick so we never dereference a GC'd / destroyed actor.
+    if (s_ConfiguredGameEvent != nullptr && !IsGameEventUsable(static_cast<UE3::UObject*>(s_ConfiguredGameEvent))) {
+        Logger::Info("Previous GameEvent destroyed -> resetting match configuration state");
+        s_ConfiguredGameEvent = nullptr;
+        s_ConfiguredGRI = nullptr;
+        s_GriConfigured = false;
+        s_HostPlayerRemoved = false;
+        s_MatchAutoStarted = false;
+        s_PlayersArrayOff = -1;
+        s_FirstPlayerJoinMs = 0;
+        s_AutoAssignedPRIs.clear();
+        s_AutoRenamedBotPRIs.clear();
+    }
+
+    const uint64_t scanIntervalMs = (s_AwaitingNewMatch || s_ConfiguredGameEvent == nullptr || !s_GriConfigured) ? 50 : 200;
+    if (now - s_LastScanMs < scanIntervalMs) return;
     s_LastScanMs = now;
 
-    if (s_ConfiguredGameEvent != nullptr && s_GriConfigured && (!s_Settings.HeadlessHost || s_HostPlayerRemoved) && needAutoStart) {
-        auto* ge = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
-        if (s_PlayersArrayOff >= 0) {
-            auto* players = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(
-                reinterpret_cast<uint8_t*>(ge) + s_PlayersArrayOff
-            );
-            const int requiredPlayers = s_Settings.StartWithOnePlayer
-                ? 1
-                : (std::clamp(s_Settings.TeamSize, 1, 4) * 2);
-            if (players->IsValid() && players->Count >= requiredPlayers) {
-                if (s_FirstPlayerJoinMs == 0) {
-                    s_FirstPlayerJoinMs = now;
-                    Logger::Info("Required players joined (%d/%d) -> waiting 2s before 3-2-1 kickoff",
-                                 players->Count, requiredPlayers);
-                } else if (now - s_FirstPlayerJoinMs >= 2000) {
-                    s_MatchAutoStarted = true;
-                    Logger::Info("Clients loaded -> starting 3-2-1 kickoff!");
-                    TriggerMatchStart(origPE, ge);
-                }
-            }
-        }
-        return;
-    }
-
-    UE3::UObject* gameEvent = s_ConfiguredGameEvent
-        ? static_cast<UE3::UObject*>(s_ConfiguredGameEvent)
-        : UE3::Engine::FindLiveInstanceOfClass("GameEvent_Soccar_TA");
+    UE3::UObject* gameEvent = static_cast<UE3::UObject*>(s_ConfiguredGameEvent);
     if (!gameEvent) {
-        gameEvent = UE3::Engine::FindLiveInstanceOfClass("GameEvent_Team_TA");
+        const UE3::UObject* excludeGe = s_AwaitingNewMatch ? static_cast<const UE3::UObject*>(s_PreviousGameEvent) : nullptr;
+        // If the old GameEvent was already destroyed and > 1.5s elapsed, allow reuse of the same memory address.
+        if (excludeGe && !UE3::Engine::IsObjectAlive(excludeGe) && (now - s_MatchStartRequestMs >= 1500)) {
+            excludeGe = nullptr;
+        }
+        gameEvent = UE3::Engine::FindNewestLiveActorOfClass("GameEvent_Soccar_TA", excludeGe);
+        if (!gameEvent) {
+            gameEvent = UE3::Engine::FindNewestLiveActorOfClass("GameEvent_Team_TA", excludeGe);
+        }
+        if (!IsGameEventUsable(gameEvent)) return;
     }
-    if (!gameEvent || !Memory::IsReadable(gameEvent, sizeof(UE3::UObject)) || !gameEvent->Class) return;
 
     if (s_ConfiguredGameEvent != gameEvent) {
         s_ConfiguredGameEvent = gameEvent;
+        s_AwaitingNewMatch = false;
+        s_PreviousGameEvent = nullptr;
         s_PlayersArrayOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "Players");
         const int targetPlaylistId = ResolvePlaylistId(s_Settings);
-        const char* targetMatchTypeClsName = s_Settings.Ranked ? "MatchType_PublicRanked_TA" : "MatchType_Public_TA";
 
         auto* geBytes = reinterpret_cast<uint8_t*>(gameEvent);
 
-        if (UE3::UClass* mtCls = UE3::Engine::FindClass(targetMatchTypeClsName)) {
-            const int32_t mtOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MatchType");
-            const int32_t mtClsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MatchTypeClass");
-            const int32_t mtNameOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MatchTypeName");
-
-            if (mtOff >= 0) {
-                UE3::UObject* oldMt = *reinterpret_cast<UE3::UObject**>(geBytes + mtOff);
-                if (oldMt && oldMt->Class) {
-                    if (UE3::UFunction* fnDestroyMt = UE3::Engine::FindFunction(oldMt->Class, "DestroyMatchType")) {
-                        uint8_t empty[16] = {};
-                        origPE(oldMt, fnDestroyMt, empty, nullptr);
-                    }
-                }
-            }
-
-            if (UE3::UObject* newMt = UE3::Engine::ConstructObject(mtCls, gameEvent)) {
-                if (mtClsOff >= 0) {
-                    *reinterpret_cast<UE3::UClass**>(geBytes + mtClsOff) = mtCls;
-                }
-                if (mtOff >= 0) {
-                    *reinterpret_cast<UE3::UObject**>(geBytes + mtOff) = newMt;
-                }
-
-                if (UE3::UFunction* fnInitMt = UE3::Engine::FindFunction(mtCls, "Init")) {
-                    wchar_t opts[] = L"";
-                    struct MatchTypeInitParms {
-                        UE3::UObject* InGameEvent;
-                        UE3::FString Options;
-                    };
-                    MatchTypeInitParms parms{ gameEvent, UE3::FString(opts) };
-                    origPE(newMt, fnInitMt, &parms, nullptr);
-                }
-
-                auto* mtBytes = reinterpret_cast<uint8_t*>(newMt);
-
-                const int32_t preOff = UE3::Engine::FindPropertyOffset(mtCls, "bPreAssignedTeams");
-                if (preOff >= 0) {
-                    *reinterpret_cast<uint32_t*>(mtBytes + preOff) &= ~0x1u;
-                }
-
-                const int32_t waitOff = UE3::Engine::FindPropertyOffset(mtCls, "WaitForPlayersTime");
-                if (waitOff >= 0) *reinterpret_cast<int32_t*>(mtBytes + waitOff) = 3600;
-
-                if (s_Settings.StartWithOnePlayer) {
-                    const int32_t lobbyOff = UE3::Engine::FindPropertyOffset(mtCls, "LobbyTime");
-                    if (lobbyOff >= 0) *reinterpret_cast<float*>(mtBytes + lobbyOff) = 2.0f;
-                }
-
-                const int32_t srcNameOff = UE3::Engine::FindPropertyOffset(mtCls, "MatchTypeName");
-                if (mtNameOff >= 0 && srcNameOff >= 0) {
-                    UE3::FName nameVal = *reinterpret_cast<const UE3::FName*>(mtBytes + srcNameOff);
-                    const std::string nameStr = UE3::Engine::GetNameString(nameVal);
-                    if (nameStr.empty() || nameStr == "None") {
-                        UE3::FName fallback = UE3::Engine::FindFName(s_Settings.Ranked ? "PublicRanked" : "Public");
-                        if (fallback.Index <= 0) fallback = UE3::Engine::FindFName("Online");
-                        if (fallback.Index > 0) {
-                            nameVal = fallback;
-                            *reinterpret_cast<UE3::FName*>(mtBytes + srcNameOff) = nameVal;
-                        }
-                    }
-                    *reinterpret_cast<UE3::FName*>(geBytes + mtNameOff) = nameVal;
-                }
-
-                InstallMatchTypeHook(newMt);
-                InstallGameEventHook(gameEvent);
-                if (s_Settings.StartWithOnePlayer) {
-                    RegisterProcessInternalOverrides(gameEvent->Class, mtCls);
-                }
-
-                if (UE3::UFunction* fnEvtMt = UE3::Engine::FindFunction(gameEvent->Class, "EventMatchTypeSet")) {
-                    struct EvtMtParms { UE3::UObject* GameEvent; };
-                    EvtMtParms ep{ gameEvent };
-                    origPE(gameEvent, fnEvtMt, &ep, nullptr);
-                }
-
-                Logger::Info("Switched %s MatchType -> %s (real online %s match)",
-                             UE3::Engine::GetObjectName(gameEvent).c_str(),
-                             targetMatchTypeClsName,
-                             s_Settings.Ranked ? "Ranked" : "Casual");
-            }
-        }
+        ApplyMatchTypeOnGameThread(s_OriginalProcessEvent, gameEvent);
 
         const int32_t flagsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "bMultiplayer");
         if (flagsOff >= 0) {
             auto* flags = reinterpret_cast<uint32_t*>(geBytes + flagsOff);
-            *flags |= 0x1u;
-            *flags &= ~0x2u;
-            *flags &= ~0x8u;
-            *flags &= ~0x20u;
+            *flags |= 0x1u;   // bMultiplayer
+            *flags &= ~0x2u;  // !bCountdownMessagesDisabled
+            *flags &= ~0x8u;  // !bFillWithAI until kickoff
+            *flags &= ~0x20u; // !bAllowReadyUp
             if (s_Settings.Ranked) {
-                *flags |= 0x80u;
+                *flags |= 0x80u;  // bHasLeaveMatchPenalty
             } else {
                 *flags &= ~0x80u;
             }
-            *flags |= 0x100u;
-            *flags |= 0x200u;
-            *flags &= ~0x400u;
+            *flags |= 0x100u; // bCanVoteToForfeit
+            *flags |= 0x200u; // bAwardAchievements
+            *flags &= ~0x400u; // !bIsBotMatch
         }
         const int32_t cdOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "CountdownTime");
         if (cdOff >= 0) {
             *reinterpret_cast<int32_t*>(geBytes + cdOff) = 3;
         }
 
-        if (s_Settings.StartWithOnePlayer) {
-            const int32_t teamFlagsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "bAlwaysAutoSelectTeam");
-            if (teamFlagsOff >= 0) {
-                *reinterpret_cast<uint32_t*>(geBytes + teamFlagsOff) |= 0x8u;
-            }
+        const int32_t teamFlagsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "bAlwaysAutoSelectTeam");
+        if (teamFlagsOff >= 0) {
+            // Enable bUnfairTeams (0x8) so manual/preferred team selection is never blocked,
+            // and bAlwaysAutoSelectTeam (0x10) so players enter teams smoothly.
+            *reinterpret_cast<uint32_t*>(geBytes + teamFlagsOff) |= (0x8u | 0x10u);
         }
+
         const int teamSize = std::clamp(s_Settings.TeamSize, 1, 4);
         const int maxPlayers = teamSize * 2;
         const int minPlayers = s_Settings.StartWithOnePlayer ? 1 : maxPlayers;
@@ -803,7 +1362,7 @@ void GameServer::ConfigureMatchOnGameThread() {
                      UE3::Engine::GetObjectName(gameEvent).c_str(), minPlayers, maxPlayers, teamSize, teamSize);
 
         for (UE3::UObject* pl : UE3::Engine::FindAllLiveInstancesOfClass("GameSettingPlaylist_X")) {
-            if (!pl || !pl->Class) continue;
+            if (!UE3::Engine::IsObjectAlive(pl)) continue;
             auto* plBytes = reinterpret_cast<uint8_t*>(pl);
             const int32_t idOff = UE3::Engine::FindPropertyOffset(pl->Class, "PlaylistId");
             if (idOff < 0) continue;
@@ -821,40 +1380,44 @@ void GameServer::ConfigureMatchOnGameThread() {
 
         const int32_t mtsOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "MaxTeamSize");
         if (mtsOff >= 0) {
-            const int teamSize = std::clamp(s_Settings.TeamSize, 1, 4);
             *reinterpret_cast<int32_t*>(geBytes + mtsOff) = teamSize;
-        }
-        const int32_t autoTeamOff = UE3::Engine::FindPropertyOffset(gameEvent->Class, "bAlwaysAutoSelectTeam");
-        if (autoTeamOff >= 0) {
-            *reinterpret_cast<uint32_t*>(geBytes + autoTeamOff) |= 0x10u;
-            Logger::Info("Set %s::bAlwaysAutoSelectTeam=true (+0x%X)",
-                         UE3::Engine::GetObjectName(gameEvent).c_str(), autoTeamOff);
         }
 
         if (UE3::UObject* ds = UE3::Engine::FindLiveInstanceOfClass("OnlineGameDedicatedServer_TA")) {
-            const int32_t cplOff = UE3::Engine::FindPropertyOffset(ds->Class, "CurrentPlaylistId");
-            if (cplOff >= 0) {
-                *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + cplOff) = targetPlaylistId;
+            if (UE3::Engine::IsObjectAlive(ds)) {
+                const int32_t cplOff = UE3::Engine::FindPropertyOffset(ds->Class, "CurrentPlaylistId");
+                if (cplOff >= 0) {
+                    *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + cplOff) = targetPlaylistId;
+                }
+                const int32_t mutOff = UE3::Engine::FindPropertyOffset(ds->Class, "MutatorIndex");
+                if (mutOff >= 0) {
+                    *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + mutOff) = 0;
+                }
+                if (UE3::UFunction* fnSetPl = UE3::Engine::FindFunction(ds->Class, "SetPlaylist")) {
+                    struct SetPlParms { int32_t PlaylistId; };
+                    SetPlParms p{ targetPlaylistId };
+                    origPE(ds, fnSetPl, &p, nullptr);
+                    Logger::Info("Called OnlineGameDedicatedServer_TA::SetPlaylist(%d)", targetPlaylistId);
+                }
             }
-            const int32_t mutOff = UE3::Engine::FindPropertyOffset(ds->Class, "MutatorIndex");
-            if (mutOff >= 0) {
-                *reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(ds) + mutOff) = 0;
-            }
-            if (UE3::UFunction* fnSetPl = UE3::Engine::FindFunction(ds->Class, "SetPlaylist")) {
-                struct SetPlParms { int32_t PlaylistId; };
-                SetPlParms p{ targetPlaylistId };
-                origPE(ds, fnSetPl, &p, nullptr);
-                Logger::Info("Called OnlineGameDedicatedServer_TA::SetPlaylist(%d)", targetPlaylistId);
-            }
+        }
+    } else {
+        // Guard against UE3's InitGame/PostBeginPlay overwriting MatchType back to Exhibition (Offline) or LAN!
+        if (ApplyMatchTypeOnGameThread(s_OriginalProcessEvent, gameEvent)) {
+            s_GriConfigured = false;
         }
     }
 
     if (!s_GriConfigured && s_ConfiguredGameEvent != nullptr) {
-        UE3::UObject* gri = UE3::Engine::FindLiveInstanceOfClass("GRI_TA");
-        if (!gri) {
-            gri = UE3::Engine::FindLiveInstanceOfClass("GRI_X");
+        const UE3::UObject* excludeGri = static_cast<const UE3::UObject*>(s_PreviousGRI);
+        if (excludeGri && !UE3::Engine::IsObjectAlive(excludeGri)) {
+            excludeGri = nullptr;
         }
-        if (gri && Memory::IsReadable(gri, sizeof(UE3::UObject)) && gri->Class) {
+        UE3::UObject* gri = UE3::Engine::FindNewestLiveActorOfClass("GRI_TA", excludeGri);
+        if (!gri) {
+            gri = UE3::Engine::FindNewestLiveActorOfClass("GRI_X", excludeGri);
+        }
+        if (UE3::Engine::IsActorValid(gri)) {
             const int targetPlaylistId = ResolvePlaylistId(s_Settings);
             auto* griBytes = reinterpret_cast<uint8_t*>(gri);
 
@@ -893,6 +1456,8 @@ void GameServer::ConfigureMatchOnGameThread() {
                 origPE(gri, fnHandleMt, &hp, nullptr);
             }
 
+            s_ConfiguredGRI = gri;
+            s_PreviousGRI = nullptr;
             s_GriConfigured = true;
             Logger::Info("Synced %s -> ReplicatedGamePlaylist=%d (online match state active)",
                          UE3::Engine::GetObjectName(gri).c_str(), targetPlaylistId);
@@ -904,33 +1469,60 @@ void GameServer::ConfigureMatchOnGameThread() {
         UE3::UClass* localPlayerCls = UE3::Engine::FindClass("LocalPlayer");
         if (!fnRemovePlayer) {
             s_HostPlayerRemoved = true;
-            return;
+        } else {
+            auto pcs = UE3::Engine::FindAllLiveInstancesOfClass("PlayerController_TA");
+            for (UE3::UObject* pc : pcs) {
+                if (!UE3::Engine::IsActorValid(pc) || !pc->Outer) continue;
+                const std::string pcName = UE3::Engine::GetObjectName(pc);
+                if (pcName != "PlayerController_TA_0") {
+                    const int32_t playerOff = UE3::Engine::FindPropertyOffset(pc->Class, "Player");
+                    if (playerOff < 0) continue;
+                    UE3::UObject* playerObj = *reinterpret_cast<UE3::UObject**>(reinterpret_cast<uint8_t*>(pc) + playerOff);
+                    if (!UE3::Engine::IsObjectAlive(playerObj) || !localPlayerCls || !UE3::Engine::IsA(playerObj, localPlayerCls)) {
+                        continue;
+                    }
+                }
+
+                struct RemovePlayerParms {
+                    UE3::UObject* InPlayer;
+                };
+                RemovePlayerParms parms{ pc };
+                origPE(gameEvent, fnRemovePlayer, &parms, nullptr);
+                s_HostPlayerRemoved = true;
+                Logger::Info("Removed host local PlayerController %s from %s",
+                             pcName.c_str(),
+                             UE3::Engine::GetObjectName(gameEvent).c_str());
+                break;
+            }
         }
+    }
 
-        auto pcs = UE3::Engine::FindAllLiveInstancesOfClass("PlayerController_TA");
-        for (UE3::UObject* pc : pcs) {
-            if (!pc || !pc->Class || !pc->Outer) continue;
-            const std::string pcName = UE3::Engine::GetObjectName(pc);
-            if (pcName != "PlayerController_TA_0") {
+    // Refresh live teams/players/scores snapshot and apply preferred team / bot renames
+    if (now - s_LastSnapshotMs >= 200) {
+        s_LastSnapshotMs = now;
+        UpdateTeamsSnapshotOnGameThread(gameEvent);
+    }
 
-                const int32_t playerOff = UE3::Engine::FindPropertyOffset(pc->Class, "Player");
-                if (playerOff < 0) continue;
-                UE3::UObject* playerObj = *reinterpret_cast<UE3::UObject**>(reinterpret_cast<uint8_t*>(pc) + playerOff);
-                if (!playerObj || !localPlayerCls || !UE3::Engine::IsA(playerObj, localPlayerCls)) {
-                    continue;
+    // Auto-start countdown once required players have joined
+    if (!s_MatchAutoStarted && s_GriConfigured && (!s_Settings.HeadlessHost || s_HostPlayerRemoved)) {
+        if (s_PlayersArrayOff >= 0) {
+            auto* players = reinterpret_cast<UE3::TArray<UE3::UObject*>*>(
+                reinterpret_cast<uint8_t*>(gameEvent) + s_PlayersArrayOff
+            );
+            const int requiredPlayers = s_Settings.StartWithOnePlayer
+                ? 1
+                : (std::clamp(s_Settings.TeamSize, 1, 4) * 2);
+            if (players->IsValid() && players->Count >= requiredPlayers) {
+                if (s_FirstPlayerJoinMs == 0) {
+                    s_FirstPlayerJoinMs = now;
+                    Logger::Info("Required players joined (%d/%d) -> waiting 2s before 3-2-1 kickoff",
+                                 players->Count, requiredPlayers);
+                } else if (now - s_FirstPlayerJoinMs >= 2000) {
+                    s_MatchAutoStarted = true;
+                    Logger::Info("Clients loaded -> starting 3-2-1 kickoff!");
+                    TriggerMatchStart(origPE, gameEvent);
                 }
             }
-
-            struct RemovePlayerParms {
-                UE3::UObject* InPlayer;
-            };
-            RemovePlayerParms parms{ pc };
-            origPE(gameEvent, fnRemovePlayer, &parms, nullptr);
-            s_HostPlayerRemoved = true;
-            Logger::Info("Removed host local PlayerController %s from %s (monitoring stopped -> 0 overhead)",
-                         pcName.c_str(),
-                         UE3::Engine::GetObjectName(gameEvent).c_str());
-            break;
         }
     }
 }
@@ -941,9 +1533,11 @@ void GameServer::RestartMatch() {
 
 void GameServer::ReturnToMenu() {
     if (!s_EngineReady.load()) return;
-    Logger::Info("Stopping Listen Server -> returning to MENU_Main_p");
-    QueueCommandUtf8("open MENU_Main_p");
-    s_State.store(static_cast<int>(ServerState::Ready));
+    Logger::Info("Queuing stop Listen Server -> returning to MENU_Main_p");
+    std::lock_guard<std::mutex> lock(s_CmdMutex);
+    PendingAction act{};
+    act.Type = PendingActionType::ReturnToMenu;
+    s_PendingActions.push(std::move(act));
 }
 
 void GameServer::QueueCommand(const std::wstring& cmd) {
@@ -992,7 +1586,6 @@ bool GameServer::InstallViewportHook(void* viewportObj) {
 
     Logger::Info("Installed GameThread hook on GameViewportClient (ready to host)");
     if (s_Settings.HeadlessHost) {
-
         s_PendingStripLocalPlayer.store(true);
     }
     s_EngineReady.store(true);
@@ -1023,7 +1616,7 @@ void GameServer::InstallGameEventHook(void* gameEventObj) {
     if (*slot == reinterpret_cast<void*>(&GameServer::HookedGameEventPE)) return;
     DWORD oldProt = 0;
     if (VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &oldProt)) {
-        s_GameEventOrigPE = *slot;
+        if (!s_GameEventOrigPE) s_GameEventOrigPE = *slot;
         *slot = reinterpret_cast<void*>(&GameServer::HookedGameEventPE);
         s_GameEventHookedSlot = slot;
         DWORD tmp = 0;
@@ -1039,7 +1632,7 @@ void GameServer::InstallMatchTypeHook(void* matchTypeObj) {
     if (*slot == reinterpret_cast<void*>(&GameServer::HookedMatchTypePE)) return;
     DWORD oldProt = 0;
     if (VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &oldProt)) {
-        s_MatchTypeOrigPE = *slot;
+        if (!s_MatchTypeOrigPE) s_MatchTypeOrigPE = *slot;
         *slot = reinterpret_cast<void*>(&GameServer::HookedMatchTypePE);
         s_MatchTypeHookedSlot = slot;
         DWORD tmp = 0;
@@ -1051,6 +1644,13 @@ void GameServer::InstallMatchTypeHook(void* matchTypeObj) {
 void GameServer::HookedGameEventPE(void* obj, void* func, void* parms, void* result) {
     auto origPE = reinterpret_cast<UE3::ProcessEventFn>(s_GameEventOrigPE);
     if (!origPE) return;
+
+    if (func == s_FnGetMatchTypeFromOptions && s_ForcedMatchTypeClass) {
+        if (parms) {
+            *reinterpret_cast<UE3::UClass**>(reinterpret_cast<uint8_t*>(parms) + sizeof(UE3::FString)) = s_ForcedMatchTypeClass;
+        }
+        return;
+    }
 
     if (s_Settings.StartWithOnePlayer && func) {
         const std::string fnName = UE3::Engine::GetObjectName(static_cast<UE3::UObject*>(func));
@@ -1144,8 +1744,10 @@ void GameServer::HookedProcessEvent(void* obj, void* func, void* parms, void* re
         }
     }
 
-    ConfigureMatchOnGameThread();
+    // Process queued StartMatch / Restart / Team / Goal / BotRename actions FIRST on the GameThread
+    ProcessPendingActionsOnGameThread(obj);
 
+    // Drain any queued console commands BEFORE scanning/configuring the active match
     for (;;) {
         std::wstring cmd;
         {
@@ -1156,6 +1758,8 @@ void GameServer::HookedProcessEvent(void* obj, void* func, void* parms, void* re
         }
         ExecuteOnGameThread(obj, cmd);
     }
+
+    ConfigureMatchOnGameThread();
 
     origPE(static_cast<UE3::UObject*>(obj), static_cast<UE3::UFunction*>(func), parms, result);
     s_InHook.store(false);
@@ -1172,6 +1776,9 @@ DWORD WINAPI GameServer::WorkerThread(LPVOID) {
                 viewport = UE3::Engine::FindLiveInstanceOfClass("GameViewportClient");
             }
             if (viewport && InstallViewportHook(viewport)) {
+                if (!s_Catalog.Loaded) {
+                    DiscoverCatalog();
+                }
                 break;
             }
         }

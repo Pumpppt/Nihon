@@ -1,0 +1,25 @@
+{
+  "accounts": {
+    "42f93c399cbfb054afc076a5baf68d50": {
+      "accountId": "42f93c399cbfb054afc076a5baf68d50",
+      "productUserId": "0002ec36fea80fdd2cc5348ce6675657",
+      "organizationUserId": "0001986f973ccd93f7ea8cc11c2c88ef",
+      "displayName": "moustique",
+      "preferredLanguage": "fr",
+      "country": "FR",
+      "presenceStatus": "online",
+      "presenceActivity": "Menu principal"
+    },
+    "d881de5599e0be0e9b0a56fd2a1c2e8d": {
+      "accountId": "d881de5599e0be0e9b0a56fd2a1c2e8d",
+      "productUserId": "0002bfb5e5d07b61901211e0ab0fa1ca",
+      "organizationUserId": "000182adf2015329e3a76d76ca619a59",
+      "displayName": "host",
+      "preferredLanguage": "fr",
+      "country": "FR",
+      "presenceStatus": "online",
+      "presenceActivity": "Main Menu"
+    }
+  },
+  "friends": {}
+}

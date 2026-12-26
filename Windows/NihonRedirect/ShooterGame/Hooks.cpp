@@ -8,6 +8,7 @@
 #include "../Engine/Redirection.h"
 #include "../Engine/CertHooks.h"
 #include "../Engine/Stage.h"
+#include "../Engine/GameserverBridge.h"
 #include <iterator>
 #include <cstdio>
 #include <string>
@@ -712,6 +713,7 @@ else
 Logger::Warn("shooter", "valorant redirect engine found no curl or vtable hooks");
 }
 SetStage("shooter:ready");
+GameserverBridge::NotifyClientLoggedIn("shooter:ready");
 }
 }
 }

@@ -1,6 +1,7 @@
 package remoting
 
 import (
+	"nihon/backend/Valorant/routes"
 	"nihon/backend/Valorant/state"
 	"strings"
 )
@@ -10,6 +11,14 @@ func (srv *Server) participantsOf(puuid, cid string) []map[string]any {
 	switch {
 	case strings.Contains(cid, "@ares-parties"):
 		ids = state.PartyMembers(stripPID(cid))
+	case strings.Contains(cid, "@ares-pregame"), strings.Contains(cid, "@ares-coregame"):
+		room := stripPID(cid)
+		room = strings.TrimSuffix(room, "-blue")
+		room = strings.TrimSuffix(room, "-red")
+		ids = routes.ActiveMatchPlayers(room)
+		if len(ids) == 0 {
+			ids = []string{puuid}
+		}
 	case !strings.Contains(cid, "@ares-"):
 		ids = []string{puuid}
 		if other, ok := srv.findProfile(cid, "", ""); ok {

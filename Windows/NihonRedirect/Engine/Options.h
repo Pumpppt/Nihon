@@ -10,7 +10,8 @@ namespace Nihon
         Fortnite,
         UEFN,
         RocketLeague,
-        Valorant
+        Valorant,
+        ProjectPlaytime
     };
 
     enum class RedirectMode
@@ -39,6 +40,9 @@ namespace Nihon
         inline bool UefnOpenFrontend = true;
         inline std::wstring UefnFrontendMap = L"Frontend";
         inline int UefnOpenDelayMs = 3000;
+
+        inline std::wstring ProjectPlaytimeSteamAppId = L"1961460";
+        inline bool ProjectPlaytimeAutoLoadSteam = true;
 
         inline RedirectMode Mode = RedirectMode::Default;
         inline std::vector<std::wstring> RedirectHosts;

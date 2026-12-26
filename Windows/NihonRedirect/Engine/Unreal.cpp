@@ -4,6 +4,7 @@
 #include "Redirection.h"
 #include "Stage.h"
 #include "../FortniteGame/Hooks.h"
+#include "../ProjectPlaytime/Hooks.h"
 
 namespace Nihon
 {
@@ -289,11 +290,13 @@ namespace Nihon
                 return;
             }
 
+            const wchar_t* logTag = Options::RedType == RedirectType::ProjectPlaytime ? L"projectplaytime" : L"fortnite";
+
             Redirection::UrlView parts;
             if (!Redirection::SplitUrl(std::wstring_view(url.String, url.Length - 1), parts) ||
                 !Redirection::ShouldRedirect(parts.host, parts.path))
             {
-                Logger::UrlFound(L"fortnite", url.String, false, nullptr);
+                Logger::UrlFound(logTag, url.String, false, nullptr);
                 FreeEngineString(url);
                 return;
             }
@@ -320,7 +323,7 @@ namespace Nihon
             rebuilt.String = buffer;
             rebuilt.Length = rebuilt.MaxSize = (uint32_t)length + 1;
 
-            Logger::UrlFound(L"fortnite", url.String, true, buffer);
+            Logger::UrlFound(logTag, url.String, true, buffer);
 
             const bool verifying = g_verified[slot] < MaxVerifiedChecks;
             bool applied = false;
@@ -357,7 +360,10 @@ namespace Nihon
                     {
                         Logger::Info("hooks", "%s redirect verified through vtable slot %lld", isEos ? "eos" : "game",
                                      (long long)index);
-                        Hooks::NotifyRedirectVerified(isEos);
+                        if (Options::RedType == RedirectType::ProjectPlaytime)
+                            ProjectPlaytime::NotifyRedirectVerified(isEos);
+                        else
+                            Hooks::NotifyRedirectVerified(isEos);
                     }
                 }
                 else

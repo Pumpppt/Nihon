@@ -605,6 +605,11 @@
       Valorant
       <span class="nav-badge" id="sidebarValCount">0</span>
     </div>
+    <div class="nav-item" id="navProjectPlaytime" onclick="switchView('projectplaytime')">
+      <img class="nav-icon-img" src="/__nihon/playtime.ico" alt="Project Playtime">
+      Project Playtime
+      <span class="nav-badge" id="sidebarPptCount">0</span>
+    </div>
   </div>
 </div>
 
@@ -633,7 +638,7 @@
 
     <div class="info-box">
       <h3 style="font-size:14px;color:var(--text-primary);margin-bottom:6px;">Endpoint Management</h3>
-      <p>Select <strong>Fortnite</strong>, <strong>Rocket League</strong>, or <strong>Valorant</strong> in the sidebar to browse and test live endpoints directly against the running server.</p>
+      <p>Select <strong>Fortnite</strong>, <strong>Rocket League</strong>, <strong>Valorant</strong>, or <strong>Project Playtime</strong> in the sidebar to browse and test live endpoints directly against the running server.</p>
     </div>
 
     <div class="console-panel">
@@ -734,9 +739,11 @@ async function init() {
     const fnCount = allEndpoints.filter(e => e.game === 'fortnite').length;
     const rlCount = allEndpoints.filter(e => e.game === 'rocketleague').length;
     const valCount = allEndpoints.filter(e => e.game === 'valorant').length;
+    const pptCount = allEndpoints.filter(e => e.game === 'projectplaytime').length;
     document.getElementById('sidebarFnCount').innerText = fnCount;
     document.getElementById('sidebarRlCount').innerText = rlCount;
     document.getElementById('sidebarValCount').innerText = valCount;
+    document.getElementById('sidebarPptCount').innerText = pptCount;
     document.getElementById('endpointsCountText').innerText = allEndpoints.length;
     loadStatus();
     loadConsole();
@@ -807,6 +814,7 @@ function switchView(view) {
   document.getElementById('navFortnite').classList.remove('active');
   document.getElementById('navRocketLeague').classList.remove('active');
   document.getElementById('navValorant').classList.remove('active');
+  document.getElementById('navProjectPlaytime').classList.remove('active');
 
   if (view === 'home') {
     document.getElementById('navHome').classList.add('active');
@@ -829,6 +837,9 @@ function switchView(view) {
   } else if (view === 'valorant') {
     document.getElementById('navValorant').classList.add('active');
     document.getElementById('centerTitle').innerHTML = '<svg class="nav-icon-img" viewBox="0 0 24 24" fill="#ff4655"><path d="M2 4l9.5 16H7.2L2 11.4V4zm20 0v7.4L17.4 19h-4.3L22 4z"/></svg> Valorant';
+  } else if (view === 'projectplaytime') {
+    document.getElementById('navProjectPlaytime').classList.add('active');
+    document.getElementById('centerTitle').innerHTML = '<img class="nav-icon-img" src="/__nihon/playtime.ico"> Project Playtime';
   } else {
     document.getElementById('navRocketLeague').classList.add('active');
     document.getElementById('centerTitle').innerHTML = '<img class="nav-icon-img" src="/__nihon/rocketleague.png"> Rocket League';

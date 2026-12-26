@@ -27,8 +27,11 @@ public:
     static FName FindFName(const char* name);
     static std::string GetObjectName(const UObject* obj);
     static std::string GetObjectFullName(const UObject* obj);
+    static bool IsObjectAlive(const UObject* obj);
+    static bool IsActorValid(const UObject* actor);
     static UClass* FindClass(const char* className);
     static UObject* FindLiveInstanceOfClass(const char* className);
+    static UObject* FindNewestLiveActorOfClass(const char* className, const UObject* excludeObj = nullptr);
     static std::vector<UObject*> FindAllLiveInstancesOfClass(const char* className);
     static int CountLiveInstancesOfClass(const char* className);
     static UFunction* FindFunction(UClass* cls, const char* funcName);

@@ -110,6 +110,24 @@ func (q *request) partySetting(seg []string, party map[string]any) bool {
 			subject = q.a.PUUID
 		}
 		state.MoveToTeamLocked(party, subject, seg[5])
+	case path == "startcustomgame":
+		mapPath, modePath := "/Game/Maps/Ascent/Ascent", "/Game/GameModes/Bomb/BombGameMode.BombGameMode_C"
+		if cgd != nil {
+			if settings, ok := cgd["Settings"].(map[string]any); ok {
+				if mp := Str(settings, "Map", "map"); mp != "" {
+					mapPath = mp
+				}
+				if md := Str(settings, "Mode", "mode"); md != "" {
+					modePath = md
+				}
+			}
+		}
+		members := state.PartyMembersLocked(Str(party, "ID"))
+		if len(members) == 0 {
+			members = []string{q.a.PUUID}
+		}
+		RequestGameserverStart(mapPath, modePath, "custom", members)
+		transition(party, "STARTING_MATCH", "StartCustomGame")
 	case path == "makecustomgame":
 		transition(party, "CUSTOM_GAME_SETUP", "MakeCustomGame")
 	case path == "makedefault":
